@@ -5,10 +5,11 @@ import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 
 export function GuestBanner() {
   const dismissed = useWorkspaceStore((s) => s.guestBannerDismissed);
+  const supabaseStatus = useWorkspaceStore((s) => s.supabaseStatus);
   const dismissGuestBanner = useWorkspaceStore((s) => s.dismissGuestBanner);
   const setBackupModalOpen = useWorkspaceStore((s) => s.setBackupModalOpen);
 
-  if (dismissed) return null;
+  if (dismissed || supabaseStatus === "synced") return null;
 
   return (
     <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] bg-[#1D2D3E] px-3 py-1.5 text-[11.5px] text-[#7FB8E6] sm:px-4">

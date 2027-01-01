@@ -38,6 +38,7 @@ export function TopHeader() {
   const toggleTheme = useWorkspaceStore((s) => s.toggleTheme);
   const auth = useWorkspaceStore((s) => s.auth);
   const userPlan = useWorkspaceStore((s) => s.userPlan);
+  const supabaseStatus = useWorkspaceStore((s) => s.supabaseStatus);
   const setUpgradeModalOpen = useWorkspaceStore((s) => s.setUpgradeModalOpen);
   const activeView = useWorkspaceStore((s) => s.activeView);
   const activePageId = useWorkspaceStore((s) => s.activePageId);
@@ -290,6 +291,16 @@ export function TopHeader() {
               size="sm"
             />
           </div>
+        )}
+
+        {supabaseStatus === "synced" && (
+          <span
+            title="Live synced with Supabase Postgres (ap-south-1)"
+            className="hidden lg:inline-flex items-center gap-1.5 rounded-full bg-[#1C3829] px-2 py-0.5 text-[10.5px] font-medium text-[#4DAB78]"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-[#4DAB78]" />
+            Supabase Live
+          </span>
         )}
 
         <button

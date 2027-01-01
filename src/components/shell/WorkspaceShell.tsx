@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
+import { subscribeSupabaseChanges } from "@/lib/supabaseSync";
 import { Sidebar } from "./Sidebar";
 import { TopHeader } from "./TopHeader";
 import { SharePopover } from "./SharePopover";
@@ -45,6 +46,10 @@ export function WorkspaceShell() {
   const setSharePopoverOpen = useWorkspaceStore((s) => s.setSharePopoverOpen);
   const setSidebarOpen = useWorkspaceStore((s) => s.setSidebarOpen);
   const setView = useWorkspaceStore((s) => s.setView);
+  const hydrateFromSupabase = useWorkspaceStore((s) => s.hydrateFromSupabase);
+  const pushWorkspaceDocsToSupabase = useWorkspaceStore(
+    (s) => s.pushWorkspaceDocsToSupabase
+  );
 
   useEffect(() => {
     setHydrated(true);
@@ -52,6 +57,42 @@ export function WorkspaceShell() {
       setSidebarOpen(false);
     }
   }, [setSidebarOpen]);
+
+  // Initial Supabase load + live Realtime subscription across tabs/devices
+  useEffect(() => {
+    if (!hydrated) return;
+    hydrateFromSupabase();
+    const unsubscribe = subscribeSupabaseChanges(() => {
+      hydrateFromSupabase();
+    });
+    return unsubscribe;
+  }, [hydrated, hydrateFromSupabase]);
+
+  // Sync secondary workspace docs (pages, habits, goals, calendar, etc.) to Supabase
+  const pages = useWorkspaceStore((s) => s.pages);
+  const homeTasks = useWorkspaceStore((s) => s.homeTasks);
+  const habits = useWorkspaceStore((s) => s.habits);
+  const habitLogs = useWorkspaceStore((s) => s.habitLogs);
+  const goals = useWorkspaceStore((s) => s.goals);
+  const libraryItems = useWorkspaceStore((s) => s.libraryItems);
+  const calendarEvents = useWorkspaceStore((s) => s.calendarEvents);
+  const supabaseStatus = useWorkspaceStore((s) => s.supabaseStatus);
+
+  useEffect(() => {
+    if (!hydrated || supabaseStatus !== "synced") return;
+    pushWorkspaceDocsToSupabase();
+  }, [
+    hydrated,
+    supabaseStatus,
+    pages,
+    homeTasks,
+    habits,
+    habitLogs,
+    goals,
+    libraryItems,
+    calendarEvents,
+    pushWorkspaceDocsToSupabase,
+  ]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {

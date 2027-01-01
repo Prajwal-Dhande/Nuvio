@@ -76,6 +76,20 @@ import {
 } from "./seed";
 import { generateId } from "@/lib/utils";
 import { toDateKey } from "@/lib/productivity";
+import { isSupabaseConfigured } from "@/lib/supabaseClient";
+import {
+  fetchSupabaseSnapshot,
+  syncAddTeamMember,
+  syncDeleteMessage,
+  syncDeleteTask,
+  syncRemoveTeamMember,
+  syncUpsertMessage,
+  syncUpsertProject,
+  syncUpsertTask,
+  syncWorkspaceDocsDebounced,
+} from "@/lib/supabaseSync";
+
+let lastRemoteHydrateAt = 0;
 import { buildWorkspaceAIReply } from "@/lib/aiResponder";
 
 interface WorkspaceState {
@@ -93,6 +107,7 @@ interface WorkspaceState {
   upgradeModalOpen: boolean;
   userPlan: UserPlan;
   auth: AuthSession;
+  supabaseStatus: "local" | "connecting" | "synced" | "error";
   toasts: ToastMessage[];
 
   // Task Management Platform modules
@@ -163,6 +178,8 @@ interface WorkspaceState {
   setUpgradeModalOpen: (open: boolean) => void;
   setUserPlan: (plan: UserPlan) => void;
   loginAs: (role: UserRole, user: TeamMember, email: string) => void;
+  hydrateFromSupabase: () => Promise<void>;
+  pushWorkspaceDocsToSupabase: () => void;
   pushToast: (message: string) => void;
   dismissToast: (id: string) => void;
 
@@ -348,6 +365,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         user: TEAM_MEMBERS[0],
         email: "admin@nuvio.app",
       },
+      supabaseStatus: isSupabaseConfigured ? "connecting" : "local",
       toasts: [],
 
       teamMembers: TEAM_MEMBERS,
@@ -439,6 +457,64 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         );
       },
 
+      hydrateFromSupabase: async () => {
+        if (!isSupabaseConfigured) {
+          set({ supabaseStatus: "local" });
+          return;
+        }
+        try {
+          const snap = await fetchSupabaseSnapshot();
+          if (!snap) {
+            set({ supabaseStatus: "error" });
+            return;
+          }
+          lastRemoteHydrateAt = Date.now();
+          const patch: Partial<WorkspaceState> = { supabaseStatus: "synced" };
+          if (snap.teamMembers) patch.teamMembers = snap.teamMembers;
+          if (snap.projects) patch.projects = snap.projects;
+          if (snap.platformTasks) patch.platformTasks = snap.platformTasks;
+          if (snap.workspaceDocs) {
+            Object.assign(patch, snap.workspaceDocs);
+          }
+          set(patch);
+        } catch {
+          set({ supabaseStatus: "error" });
+        }
+      },
+
+      pushWorkspaceDocsToSupabase: () => {
+        if (!isSupabaseConfigured) return;
+        // Skip echoing back immediately after hydrating remote changes
+        if (Date.now() - lastRemoteHydrateAt < 1200) return;
+        const s = get();
+        syncWorkspaceDocsDebounced({
+          pages: s.pages,
+          homeTasks: s.homeTasks,
+          notetakerSteps: s.notetakerSteps,
+          calendarEvents: s.calendarEvents,
+          chatMessages: s.chatMessages,
+          libraryItems: s.libraryItems,
+          customLibraryViews: s.customLibraryViews,
+          sharedMilestones: s.sharedMilestones,
+          crossFunctionalItems: s.crossFunctionalItems,
+          threadComments: s.threadComments,
+          shareMembers: s.shareMembers,
+          shareToWeb: s.shareToWeb,
+          meetingActions: s.meetingActions,
+          discussionNotes: s.discussionNotes,
+          xp: s.xp,
+          habits: s.habits,
+          habitLogs: s.habitLogs,
+          reminders: s.reminders,
+          goals: s.goals,
+          focusSessions: s.focusSessions,
+          whatsappRules: s.whatsappRules,
+          whatsappLogs: s.whatsappLogs,
+          workflows: s.workflows,
+          notifications: s.notifications,
+        });
+      },
+
       setActiveTaskId: (id) => set({ activeTaskId: id }),
       setActiveGroupChatTaskId: (id) => set({ activeGroupChatTaskId: id }),
 
@@ -476,6 +552,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           role: role.trim() || "Team Member",
         };
         set((s) => ({ teamMembers: [...s.teamMembers, newMember] }));
+        syncAddTeamMember(newMember);
         get().pushToast(`Added ${cleanName} (${newMember.role}) to the team`);
         get().pushNotification({
           title: `Member added: ${cleanName}`,
@@ -496,6 +573,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         const remaining = state.teamMembers.filter((m) => m.name !== name);
         const fallback = remaining[0] ?? TEAM_MEMBERS[0];
 
+        const affectedTasks: { task: PlatformTask; msg: TaskChatMessage }[] = [];
         set((s) => ({
           teamMembers: remaining,
           platformTasks: s.platformTasks.map((t) => {
@@ -504,28 +582,33 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             const nextAssignees = current.filter((m) => m.name !== name);
             const finalList =
               nextAssignees.length > 0 ? nextAssignees : [fallback];
-            return {
+            const sysMsg: TaskChatMessage = {
+              id: generateId("tcm"),
+              author: "Nuvio System",
+              initials: "NV",
+              color: "#2383E2",
+              time: "Just now",
+              kind: "system",
+              text:
+                nextAssignees.length > 0
+                  ? `${name} was removed from the workspace & this task.`
+                  : `${name} was removed; task reassigned to ${fallback.name}.`,
+            };
+            const updatedTask = {
               ...t,
               assignee: finalList[0],
               assignees: finalList,
-              messages: [
-                ...t.messages,
-                {
-                  id: generateId("tcm"),
-                  author: "Nuvio System",
-                  initials: "NV",
-                  color: "#2383E2",
-                  time: "Just now",
-                  kind: "system",
-                  text:
-                    nextAssignees.length > 0
-                      ? `${name} was removed from the workspace & this task.`
-                      : `${name} was removed; task reassigned to ${fallback.name}.`,
-                },
-              ],
+              messages: [...t.messages, sysMsg],
             };
+            affectedTasks.push({ task: updatedTask, msg: sysMsg });
+            return updatedTask;
           }),
         }));
+        syncRemoveTeamMember(name);
+        for (const item of affectedTasks) {
+          syncUpsertTask(item.task);
+          syncUpsertMessage(item.task.id, item.msg);
+        }
         get().pushToast(`Removed ${name} from the team`);
         get().pushNotification({
           title: `Member removed: ${name}`,
@@ -537,17 +620,14 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       addProject: (name, color = "#2383E2") => {
         const clean = name.trim();
         if (!clean) return;
-        set((s) => ({
-          projects: [
-            ...s.projects,
-            {
-              id: generateId("proj"),
-              name: clean,
-              color,
-              description: "Workspace project",
-            },
-          ],
-        }));
+        const proj: ProjectItem = {
+          id: generateId("proj"),
+          name: clean,
+          color,
+          description: "Workspace project",
+        };
+        set((s) => ({ projects: [...s.projects, proj] }));
+        syncUpsertProject(proj);
         get().pushToast(`Project "${clean}" created`);
       },
 
@@ -599,6 +679,10 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           platformTasks: [newTask, ...s.platformTasks],
           activeGroupChatTaskId: id,
         }));
+        syncUpsertTask(newTask);
+        for (const msg of newTask.messages) {
+          syncUpsertMessage(newTask.id, msg);
+        }
         get().pushNotification({
           title: `Task assigned: ${clean}`,
           body: `${list.length} member(s) assigned • Group chat ready`,
@@ -616,6 +700,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       },
 
       toggleTaskAssignee: (taskId, member) => {
+        let updatedTask: PlatformTask | null = null;
+        let createdSys: TaskChatMessage | null = null;
         set((s) => ({
           platformTasks: s.platformTasks.map((t) => {
             if (t.id !== taskId) return t;
@@ -631,7 +717,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             } else {
               next = [...current, member];
             }
-            const sysMsg: TaskChatMessage = {
+            createdSys = {
               id: generateId("tcm"),
               author: "Nuvio System",
               initials: "NV",
@@ -642,14 +728,17 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                 ? `${member.name} was removed from this task group chat.`
                 : `${member.name} was added to this task group chat (${next.length} members).`,
             };
-            return {
+            updatedTask = {
               ...t,
               assignee: next[0],
               assignees: next,
-              messages: [...t.messages, sysMsg],
+              messages: [...t.messages, createdSys],
             };
+            return updatedTask;
           }),
         }));
+        if (updatedTask) syncUpsertTask(updatedTask);
+        if (createdSys) syncUpsertMessage(taskId, createdSys);
       },
 
       deleteTaskChatMessage: (taskId, messageId) => {
@@ -660,16 +749,21 @@ export const useWorkspaceStore = create<WorkspaceState>()(
               : { ...t, messages: t.messages.filter((m) => m.id !== messageId) }
           ),
         }));
+        syncDeleteMessage(messageId);
         get().pushToast("Message removed by Admin");
       },
 
       updatePlatformTask: (id, patch) => {
         const prev = get().platformTasks.find((t) => t.id === id);
+        let updatedTask: PlatformTask | null = null;
         set((s) => ({
-          platformTasks: s.platformTasks.map((t) =>
-            t.id === id ? { ...t, ...patch } : t
-          ),
+          platformTasks: s.platformTasks.map((t) => {
+            if (t.id !== id) return t;
+            updatedTask = { ...t, ...patch };
+            return updatedTask;
+          }),
         }));
+        if (updatedTask) syncUpsertTask(updatedTask);
         if (
           prev &&
           patch.status === "Done" &&
@@ -685,116 +779,141 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         }
       },
 
-      deletePlatformTask: (id) =>
+      deletePlatformTask: (id) => {
         set((s) => ({
           platformTasks: s.platformTasks.filter((t) => t.id !== id),
           activeTaskId: s.activeTaskId === id ? null : s.activeTaskId,
-        })),
+        }));
+        syncDeleteTask(id);
+      },
 
-      toggleSubtask: (taskId, subtaskId) =>
+      toggleSubtask: (taskId, subtaskId) => {
+        let updatedTask: PlatformTask | null = null;
         set((s) => ({
           platformTasks: s.platformTasks.map((t) => {
             if (t.id !== taskId) return t;
             const nextSubs = t.subtasks.map((st) =>
               st.id === subtaskId ? { ...st, completed: !st.completed } : st
             );
-            return { ...t, subtasks: nextSubs };
+            updatedTask = { ...t, subtasks: nextSubs };
+            return updatedTask;
           }),
-        })),
+        }));
+        if (updatedTask) syncUpsertTask(updatedTask);
+      },
 
       addSubtask: (taskId, title) => {
         const clean = title.trim();
         if (!clean) return;
+        let updatedTask: PlatformTask | null = null;
         set((s) => ({
-          platformTasks: s.platformTasks.map((t) =>
-            t.id !== taskId
-              ? t
-              : {
-                  ...t,
-                  subtasks: [
-                    ...t.subtasks,
-                    { id: generateId("st"), title: clean, completed: false },
-                  ],
-                }
-          ),
+          platformTasks: s.platformTasks.map((t) => {
+            if (t.id !== taskId) return t;
+            updatedTask = {
+              ...t,
+              subtasks: [
+                ...t.subtasks,
+                { id: generateId("st"), title: clean, completed: false },
+              ],
+            };
+            return updatedTask;
+          }),
         }));
+        if (updatedTask) syncUpsertTask(updatedTask);
       },
 
       addTaskAttachment: (taskId, att) => {
+        let updatedTask: PlatformTask | null = null;
         set((s) => ({
-          platformTasks: s.platformTasks.map((t) =>
-            t.id !== taskId
-              ? t
-              : {
-                  ...t,
-                  attachments: [
-                    ...t.attachments,
-                    { ...att, id: generateId("att"), uploadedAt: "Just now" },
-                  ],
-                }
-          ),
+          platformTasks: s.platformTasks.map((t) => {
+            if (t.id !== taskId) return t;
+            updatedTask = {
+              ...t,
+              attachments: [
+                ...t.attachments,
+                { ...att, id: generateId("att"), uploadedAt: "Just now" },
+              ],
+            };
+            return updatedTask;
+          }),
         }));
+        if (updatedTask) syncUpsertTask(updatedTask);
         get().pushToast(`Attached "${att.name}"`);
       },
 
-      removeTaskAttachment: (taskId, attId) =>
+      removeTaskAttachment: (taskId, attId) => {
+        let updatedTask: PlatformTask | null = null;
         set((s) => ({
-          platformTasks: s.platformTasks.map((t) =>
-            t.id !== taskId
-              ? t
-              : { ...t, attachments: t.attachments.filter((a) => a.id !== attId) }
-          ),
-        })),
+          platformTasks: s.platformTasks.map((t) => {
+            if (t.id !== taskId) return t;
+            updatedTask = {
+              ...t,
+              attachments: t.attachments.filter((a) => a.id !== attId),
+            };
+            return updatedTask;
+          }),
+        }));
+        if (updatedTask) syncUpsertTask(updatedTask);
+      },
 
       addTaskChatMessage: (taskId, msg) => {
         const nowStr = new Date().toLocaleTimeString("en-US", {
           hour: "2-digit",
           minute: "2-digit",
         });
+        const fullMsg: TaskChatMessage = {
+          ...msg,
+          id: generateId("tcm"),
+          time: nowStr,
+        };
         set((s) => ({
           platformTasks: s.platformTasks.map((t) =>
             t.id !== taskId
               ? t
-              : {
-                  ...t,
-                  messages: [
-                    ...t.messages,
-                    { ...msg, id: generateId("tcm"), time: nowStr },
-                  ],
-                }
+              : { ...t, messages: [...t.messages, fullMsg] }
           ),
         }));
+        syncUpsertMessage(taskId, fullMsg);
       },
 
       toggleFlagMessage: (taskId, messageId) => {
+        let updatedMsg: TaskChatMessage | null = null;
         set((s) => ({
           platformTasks: s.platformTasks.map((t) =>
             t.id !== taskId
               ? t
               : {
                   ...t,
-                  messages: t.messages.map((m) =>
-                    m.id === messageId ? { ...m, flagged: !m.flagged, reviewed: false } : m
-                  ),
+                  messages: t.messages.map((m) => {
+                    if (m.id !== messageId) return m;
+                    updatedMsg = { ...m, flagged: !m.flagged, reviewed: false };
+                    return updatedMsg;
+                  }),
                 }
           ),
         }));
+        if (updatedMsg) syncUpsertMessage(taskId, updatedMsg);
         get().pushToast("Updated Admin review flag");
       },
 
-      markMessageReviewed: (taskId, messageId) =>
+      markMessageReviewed: (taskId, messageId) => {
+        let updatedMsg: TaskChatMessage | null = null;
         set((s) => ({
           platformTasks: s.platformTasks.map((t) =>
             t.id !== taskId
               ? t
               : {
                   ...t,
-                  messages: t.messages.map((m) =>
-                    m.id === messageId ? { ...m, flagged: false, reviewed: true } : m
-                  ),
+                  messages: t.messages.map((m) => {
+                    if (m.id !== messageId) return m;
+                    updatedMsg = { ...m, flagged: false, reviewed: true };
+                    return updatedMsg;
+                  }),
                 }
           ),
-        })),
+        }));
+        if (updatedMsg) syncUpsertMessage(taskId, updatedMsg);
+      },
 
       generateTaskChatSummary: (taskId) => {
         const task = get().platformTasks.find((t) => t.id === taskId);
@@ -854,6 +973,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         }
 
         set({ platformTasks: updated });
+        for (const t of updated) syncUpsertTask(t);
         if (moved > 0) {
           get().pushToast(`Rebalanced ${moved} task(s) across the team`);
           get().pushNotification({

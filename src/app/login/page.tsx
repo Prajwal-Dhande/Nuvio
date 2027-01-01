@@ -17,6 +17,7 @@ export default function LoginPage() {
   const router = useRouter();
   const loginAs = useWorkspaceStore((s) => s.loginAs);
   const storeMembers = useWorkspaceStore((s) => s.teamMembers);
+  const hydrateFromSupabase = useWorkspaceStore((s) => s.hydrateFromSupabase);
 
   const [mounted, setMounted] = useState(false);
   const activeRoster = mounted && storeMembers.length ? storeMembers : TEAM_MEMBERS;
@@ -34,13 +35,14 @@ export default function LoginPage() {
 
   useEffect(() => {
     setMounted(true);
+    hydrateFromSupabase();
     try {
       const saved = window.localStorage.getItem("nuvio-landing-theme");
       if (saved === "light" || saved === "dark") setTheme(saved);
     } catch {
       // ignore
     }
-  }, []);
+  }, [hydrateFromSupabase]);
 
   function toggleTheme() {
     setTheme((prev) => {
