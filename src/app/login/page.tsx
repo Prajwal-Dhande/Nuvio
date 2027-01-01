@@ -41,10 +41,11 @@ export default function LoginPage() {
   const [memberPassword, setMemberPassword] = useState("member123");
   const [showMemberPw, setShowMemberPw] = useState(false);
 
-  const [adminEmail, setAdminEmail] = useState("admin@nuvio.app");
-  const [adminPassword, setAdminPassword] = useState("admin123");
+  const [adminEmail, setAdminEmail] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
   const [showAdminPw, setShowAdminPw] = useState(false);
   const [adminError, setAdminError] = useState("");
+  const [adminLoading, setAdminLoading] = useState(false);
 
   const activeRoster = mounted && storeMembers.length ? storeMembers : TEAM_MEMBERS;
   const regularMembers = activeRoster.filter((m) => m.role !== "Admin");
@@ -81,15 +82,38 @@ export default function LoginPage() {
     router.push("/workspace");
   }
 
-  function handleAdminLogin(e: React.FormEvent) {
+  async function handleAdminLogin(e: React.FormEvent) {
     e.preventDefault();
-    if (!adminEmail.trim() || adminPassword.trim().length < 4) {
-      setAdminError("Enter a valid Admin email and password (demo: admin123).");
+    const trimmedEmail = adminEmail.trim();
+    if (!trimmedEmail || !adminPassword) {
+      setAdminError("Please enter both admin email and password.");
       return;
     }
+
+    setAdminLoading(true);
     setAdminError("");
-    loginAs("admin", ADMIN_USER, adminEmail.trim());
-    router.push("/workspace");
+    try {
+      const res = await fetch("/api/admin-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmedEmail, password: adminPassword }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        email?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setAdminError(data.error || "Invalid admin email or password.");
+        return;
+      }
+      loginAs("admin", ADMIN_USER, data.email || trimmedEmail);
+      router.push("/workspace");
+    } catch {
+      setAdminError("Could not verify credentials. Please try again.");
+    } finally {
+      setAdminLoading(false);
+    }
   }
 
   const isDark = theme === "dark";
@@ -368,6 +392,8 @@ export default function LoginPage() {
                       <input
                         type="email"
                         required
+                        autoComplete="username"
+                        placeholder="Enter admin email"
                         value={adminEmail}
                         onChange={(e) => setAdminEmail(e.target.value)}
                         className={inputClass}
@@ -384,6 +410,8 @@ export default function LoginPage() {
                       <input
                         type={showAdminPw ? "text" : "password"}
                         required
+                        autoComplete="current-password"
+                        placeholder="Enter admin password"
                         value={adminPassword}
                         onChange={(e) => setAdminPassword(e.target.value)}
                         className={cn(inputClass, "pr-10")}
@@ -399,16 +427,6 @@ export default function LoginPage() {
                     </div>
                   </div>
 
-                  <p
-                    className={cn(
-                      "rounded-lg px-3 py-2 text-[11px]",
-                      isDark
-                        ? "bg-[#1D2D3E] text-[#7FB8E6]"
-                        : "bg-[#EEF5FC] text-[#1F6BB2]"
-                    )}
-                  >
-                    Demo Admin: <strong>admin@nuvio.app</strong> / <strong>admin123</strong>
-                  </p>
                   {adminError && (
                     <p className="text-[11.5px] text-[#E06C65]">{adminError}</p>
                   )}
@@ -416,9 +434,10 @@ export default function LoginPage() {
 
                 <button
                   type="submit"
-                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2383E2] text-[13px] font-semibold text-white hover:bg-[#1B72C7] transition-colors"
+                  disabled={adminLoading}
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2383E2] text-[13px] font-semibold text-white hover:bg-[#1B72C7] disabled:opacity-60 transition-colors"
                 >
-                  Sign in as Admin
+                  {adminLoading ? "Verifying..." : "Sign in as Admin"}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
@@ -623,10 +642,11 @@ export default function LoginPage() {
                       <input
                         type="email"
                         required
+                        autoComplete="username"
                         tabIndex={isAdminMode ? 0 : -1}
                         value={adminEmail}
                         onChange={(e) => setAdminEmail(e.target.value)}
-                        placeholder="admin@nuvio.app"
+                        placeholder="Enter admin email"
                         className={inputClass}
                       />
                     </div>
@@ -641,9 +661,11 @@ export default function LoginPage() {
                       <input
                         type={showAdminPw ? "text" : "password"}
                         required
+                        autoComplete="current-password"
                         tabIndex={isAdminMode ? 0 : -1}
                         value={adminPassword}
                         onChange={(e) => setAdminPassword(e.target.value)}
+                        placeholder="Enter admin password"
                         className={cn(inputClass, "pr-10")}
                       />
                       <button
@@ -662,18 +684,16 @@ export default function LoginPage() {
                     </div>
                   </div>
 
-                  <div
+                  <p
                     className={cn(
                       "rounded-lg border px-3.5 py-2.5 text-[11.5px]",
                       isDark
-                        ? "border-[#2383E2]/30 bg-[#1D2D3E]/50 text-[#7FB8E6]"
-                        : "border-[#BFD9F2] bg-[#EEF5FC] text-[#1F6BB2]"
+                        ? "border-white/10 bg-[#191919] text-[#9B9A97]"
+                        : "border-[#E6E6E4] bg-[#F7F7F5] text-[#6B6B6B]"
                     )}
                   >
-                    Demo Admin credentials (pre-filled):{" "}
-                    <strong className="font-semibold">admin@nuvio.app</strong> /{" "}
-                    <strong className="font-semibold">admin123</strong>
-                  </div>
+                    Restricted to authorized workspace administrators. Contact your owner for access.
+                  </p>
 
                   {adminError && (
                     <p className="text-[12px] text-[#E06C65]">{adminError}</p>
@@ -684,10 +704,11 @@ export default function LoginPage() {
               <div className="mt-6 space-y-3">
                 <button
                   type="submit"
+                  disabled={adminLoading}
                   tabIndex={isAdminMode ? 0 : -1}
-                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2383E2] text-[13px] font-semibold text-white hover:bg-[#1B72C7] transition-colors"
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2383E2] text-[13px] font-semibold text-white hover:bg-[#1B72C7] disabled:opacity-60 transition-colors"
                 >
-                  Sign in as Admin
+                  {adminLoading ? "Verifying..." : "Sign in as Admin"}
                   <ArrowRight className="h-4 w-4" />
                 </button>
                 <p

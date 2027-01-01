@@ -28,7 +28,7 @@ const FAQ_ITEMS: FAQItem[] = [
     id: "faq-payments",
     question: "What are your accepted payment methods?",
     answer:
-      "We accept UPI, RuPay, major credit and debit cards (Visa, Mastercard, and American Express), and net banking/annual invoicing in INR (₹) for Business and Enterprise plans.",
+      "We accept UPI, RuPay, major credit and debit cards (Visa, Mastercard, and American Express), and net banking/annual invoicing in INR (₹) for Premium plans.",
   },
   {
     id: "faq-block",
@@ -40,7 +40,7 @@ const FAQ_ITEMS: FAQItem[] = [
     id: "faq-block-limit",
     question: "What happens when I go over the block storage limit on a Free Plan?",
     answer:
-      "Nothing you created is ever deleted. Individual Free workspaces include unlimited blocks, and multi-member Free workspaces can upgrade to Plus at any time or archive unused content to keep creating new blocks without interruption.",
+      "Nothing you created is ever deleted. Individual Free workspaces stay free with subtle bottom banner ads, and teams can upgrade to Premium at any time to unlock ad-free collaboration, voice notes, WhatsApp automation, and increased storage.",
   },
   {
     id: "faq-ai-credits",
@@ -52,13 +52,13 @@ const FAQ_ITEMS: FAQItem[] = [
     id: "faq-students",
     question: "Do you offer student discounts?",
     answer:
-      "Yes. Verified students and educators with an accredited academic email address receive Nuvio Plus for free on individual workspaces, along with discounted team tiers for approved student organizations.",
+      "Yes. Verified students and educators with an accredited academic email address receive Nuvio Premium for free on individual workspaces, along with discounted team tiers for approved student organizations.",
   },
   {
     id: "faq-analytics",
     question: "What do the different analytics tiers mean?",
     answer:
-      "Basic analytics tracks page views and recent editors over the last 7 days. Advanced workspace analytics adds 90-day history, content engagement trends, active member heatmaps, and exportable audit logs for Business and Enterprise plans.",
+      "Basic analytics tracks task progress and recent updates over the last 7 days. Advanced analytics unlocks 90-day productivity reports, workload distribution insights, and deadline risk prediction on the Premium plan.",
   },
   {
     id: "faq-pricing-calc",

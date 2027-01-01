@@ -2,22 +2,19 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
-import { DemoRequestModal } from "./DemoRequestModal";
+import { Check, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type CellValue =
   | { type: "check" }
-  | { type: "empty" }
-  | { type: "text"; primary: string; secondary?: string };
+  | { type: "dash" }
+  | { type: "text"; primary: string; secondary?: string; tone?: "muted" | "ad" | "accent" };
 
 interface FeatureRow {
   label: string;
   tooltip: string;
   free: CellValue;
-  plus: CellValue;
-  business: CellValue;
-  enterprise: CellValue;
+  premium: CellValue;
 }
 
 interface FeatureSection {
@@ -29,153 +26,189 @@ const PLANS = [
   {
     id: "free",
     name: "Free",
+    badge: "Ad-supported",
     monthlyPrice: "₹0",
     annualPrice: "₹0",
     unit: "per seat/month",
-    ctaLabel: "Sign up",
-    ctaStyle: "primary" as const,
+    description: "Core task management, workspaces, docs, and text chat with subtle bottom ads.",
+    ctaLabel: "Start free",
     href: "/login",
+    highlighted: false,
   },
   {
-    id: "plus",
-    name: "Plus",
+    id: "premium",
+    name: "Premium",
+    badge: "Ad-free",
     monthlyPrice: "₹999",
     annualPrice: "₹799",
     unit: "per seat/month",
-    ctaLabel: "Get started",
-    ctaStyle: "primary" as const,
+    description: "Ad-free experience with voice notes, WhatsApp automation, Nuvio AI, and reports.",
+    ctaLabel: "Get Premium",
     href: "/login",
-  },
-  {
-    id: "business",
-    name: "Business",
-    monthlyPrice: "₹1,999",
-    annualPrice: "₹1,599",
-    unit: "per seat/month",
-    ctaLabel: "Get started",
-    ctaStyle: "primary" as const,
-    href: "/login",
-  },
-  {
-    id: "enterprise",
-    name: "Enterprise",
-    monthlyPrice: "Custom pricing",
-    annualPrice: "Custom pricing",
-    unit: "",
-    ctaLabel: "Contact us",
-    ctaStyle: "secondary" as const,
-    href: null,
+    highlighted: true,
   },
 ];
 
 const FEATURE_SECTIONS: FeatureSection[] = [
   {
-    title: "Content",
+    title: "Core Workspace",
     rows: [
       {
-        label: "Block storage",
-        tooltip: "Blocks power every paragraph, checklist, table, and embed in Nuvio.",
-        free: { type: "text", primary: "Limited" },
-        plus: { type: "check" },
-        business: { type: "check" },
-        enterprise: { type: "check" },
+        label: "Task & project management",
+        tooltip: "Create tasks, set priorities, assign 1–5 members, manage deadlines, and track subtasks.",
+        free: { type: "text", primary: "Basic" },
+        premium: { type: "text", primary: "Full + custom fields" },
       },
       {
-        label: "File uploads",
-        tooltip: "Maximum size for a single uploaded image, video, or attachment.",
-        free: { type: "text", primary: "Up to 5 MB" },
-        plus: { type: "text", primary: "Up to 5 GB" },
-        business: { type: "text", primary: "Up to 5 GB" },
-        enterprise: { type: "text", primary: "Up to 5 GB" },
+        label: "Personal & team workspaces",
+        tooltip: "Organize private pages alongside shared teamspaces for Engineering, Design, and ops.",
+        free: { type: "check" },
+        premium: { type: "check" },
+      },
+      {
+        label: "Views (Kanban, List, Table, Calendar)",
+        tooltip: "Switch between Kanban boards, lists, structured tables, and calendar timelines.",
+        free: { type: "check" },
+        premium: { type: "check" },
+      },
+      {
+        label: "Notes & documentation",
+        tooltip: "Write rich pages using slash (/) commands, checklists, callouts, and code blocks.",
+        free: { type: "check" },
+        premium: { type: "check" },
+      },
+      {
+        label: "Dashboard & notifications",
+        tooltip: "Stay updated on mentions, upcoming deadlines, and active team assignments.",
+        free: { type: "text", primary: "Basic" },
+        premium: { type: "text", primary: "Advanced + smart alerts" },
       },
       {
         label: "File storage",
-        tooltip: "Total cloud storage included across your workspace files.",
+        tooltip: "Total storage included for sharing attachments and files across tasks and pages.",
         free: { type: "text", primary: "512 MB" },
-        plus: { type: "text", primary: "256 GB", secondary: "+ 5 GB / added seat" },
-        business: { type: "text", primary: "512 GB", secondary: "+ 10 GB / added seat" },
-        enterprise: { type: "text", primary: "Custom" },
-      },
-      {
-        label: "Page history",
-        tooltip: "Restore previous snapshots and track edits across pages.",
-        free: { type: "text", primary: "7 days" },
-        plus: { type: "text", primary: "30 days" },
-        business: { type: "text", primary: "90 days" },
-        enterprise: { type: "text", primary: "Custom" },
-      },
-      {
-        label: "Verify any page",
-        tooltip: "Mark important wikis and docs as verified with renewal reminders.",
-        free: { type: "empty" },
-        plus: { type: "empty" },
-        business: { type: "check" },
-        enterprise: { type: "check" },
-      },
-      {
-        label: "Offline",
-        tooltip: "Use Nuvio offline on the desktop and mobile app.",
-        free: { type: "text", primary: "Choose pages to download for offline use." },
-        plus: { type: "text", primary: "Recents and Favorites auto-download for offline use." },
-        business: { type: "text", primary: "Recents and Favorites auto-download for offline use." },
-        enterprise: { type: "text", primary: "Recents and Favorites auto-download for offline use." },
+        premium: { type: "text", primary: "100 GB", secondary: "+ 10 GB / added seat" },
       },
     ],
   },
   {
-    title: "Nuvio AI & Security",
+    title: "Collaboration & Ads",
     rows: [
       {
-        label: "Nuvio AI",
-        tooltip: "Workspace-aware Q&A, summaries, drafting, and code generation.",
-        free: { type: "text", primary: "Trial" },
-        plus: { type: "text", primary: "Limited" },
-        business: { type: "check" },
-        enterprise: { type: "check" },
+        label: "Advertising experience",
+        tooltip: "Free workspaces display a subtle sponsored bottom banner. Premium removes all ads.",
+        free: { type: "text", primary: "Bottom banner ads", tone: "ad" },
+        premium: { type: "text", primary: "Ad-free experience", tone: "accent" },
       },
       {
-        label: "Meeting Notetaker",
-        tooltip: "Live multi-speaker transcripts, AI summaries, and action items.",
-        free: { type: "text", primary: "Trial" },
-        plus: { type: "text", primary: "Limited" },
-        business: { type: "check" },
-        enterprise: { type: "check" },
+        label: "Task-specific group chat",
+        tooltip: "Every assigned task automatically opens a dedicated group chat room for its members.",
+        free: { type: "text", primary: "Text chat" },
+        premium: { type: "text", primary: "Text + voice notes" },
       },
       {
-        label: "SAML SSO & Audit log",
-        tooltip: "Single sign-on, provisioning, and workspace-wide compliance logs.",
-        free: { type: "empty" },
-        plus: { type: "empty" },
-        business: { type: "text", primary: "SAML SSO" },
-        enterprise: { type: "check" },
+        label: "Voice notes in conversations",
+        tooltip: "Record and play async voice updates directly inside task group chats.",
+        free: { type: "dash" },
+        premium: { type: "check" },
+      },
+      {
+        label: "WhatsApp automation",
+        tooltip: "Automatically send task assignments, deadline reminders, and status updates on WhatsApp.",
+        free: { type: "dash" },
+        premium: { type: "text", primary: "Assignments, reminders & updates" },
+      },
+    ],
+  },
+  {
+    title: "Nuvio AI, Analytics & Automation",
+    rows: [
+      {
+        label: "AI-powered task assistance",
+        tooltip: "Generate tasks, prioritize backlogs, summarize group chats, and get workspace answers.",
+        free: { type: "dash" },
+        premium: { type: "text", primary: "Task gen, priorities & summaries" },
+      },
+      {
+        label: "Analytics & reports",
+        tooltip: "Monitor completion velocity, workload balance, and deadline risk predictions.",
+        free: { type: "text", primary: "Basic" },
+        premium: { type: "text", primary: "Advanced + deadline risk" },
+      },
+      {
+        label: "Automation & workflows",
+        tooltip: "Automate recurring tasks, assignments, status transitions, and team escalations.",
+        free: { type: "dash" },
+        premium: { type: "check" },
+      },
+      {
+        label: "Workspace customization",
+        tooltip: "Customize views, branding, layouts, and admin oversight permissions.",
+        free: { type: "text", primary: "Standard" },
+        premium: { type: "text", primary: "Advanced customization" },
       },
     ],
   },
 ];
 
 function PlanCell({ value, isDark }: { value: CellValue; isDark: boolean }) {
-  if (value.type === "empty") return null;
+  if (value.type === "dash") {
+    return (
+      <Minus
+        className={cn(
+          "h-4 w-4 stroke-[2]",
+          isDark ? "text-[#525252]" : "text-[#C4C4BF]"
+        )}
+        aria-label="Not included"
+      />
+    );
+  }
   if (value.type === "check") {
     return (
       <Check
         className={cn(
           "h-4 w-4 stroke-[2.2]",
-          isDark ? "text-[#EBEBEB]" : "text-[#111111]"
+          isDark ? "text-[#4DAB78]" : "text-[#1E7E4E]"
         )}
         aria-label="Included"
       />
     );
   }
+
   return (
     <div>
-      <p
-        className={cn(
-          "text-[13.5px] leading-snug",
-          isDark ? "text-[#D4D4D4]" : "text-[#111111]"
-        )}
-      >
-        {value.primary}
-      </p>
+      {value.tone === "ad" ? (
+        <span
+          className={cn(
+            "inline-flex items-center rounded px-2 py-0.5 text-[12px] font-medium",
+            isDark
+              ? "bg-[#3B2E1E] text-[#D99B43]"
+              : "bg-[#FEF3E2] text-[#A16207]"
+          )}
+        >
+          {value.primary}
+        </span>
+      ) : value.tone === "accent" ? (
+        <span
+          className={cn(
+            "inline-flex items-center rounded px-2 py-0.5 text-[12px] font-medium",
+            isDark
+              ? "bg-[#1C3829] text-[#4DAB78]"
+              : "bg-[#E6F4EC] text-[#1E7E4E]"
+          )}
+        >
+          {value.primary}
+        </span>
+      ) : (
+        <p
+          className={cn(
+            "text-[13.5px] leading-snug",
+            isDark ? "text-[#D4D4D4]" : "text-[#111111]"
+          )}
+        >
+          {value.primary}
+        </p>
+      )}
       {value.secondary && (
         <p
           className={cn(
@@ -192,7 +225,6 @@ function PlanCell({ value, isDark }: { value: CellValue; isDark: boolean }) {
 
 export function LandingPlans({ theme }: { theme: "light" | "dark" }) {
   const [billing, setBilling] = useState<"annual" | "monthly">("annual");
-  const [demoOpen, setDemoOpen] = useState(false);
   const [hoveredTip, setHoveredTip] = useState<string | null>(null);
 
   const isDark = theme === "dark";
@@ -201,19 +233,29 @@ export function LandingPlans({ theme }: { theme: "light" | "dark" }) {
     <section
       id="pricing"
       className={cn(
-        "mx-auto w-full max-w-[1160px] px-6 pt-16 pb-8 sm:pt-24 sm:pb-12 transition-colors",
+        "mx-auto w-full max-w-[1100px] px-6 pt-16 pb-8 sm:pt-24 sm:pb-12 transition-colors",
         isDark ? "text-[#EBEBEB]" : "text-[#111111]"
       )}
     >
-      {/* Header row with discreet Annual/Monthly billing toggle */}
+      {/* Header row with Annual/Monthly billing toggle */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <h2 className="text-[36px] sm:text-[46px] font-bold tracking-[-0.03em] leading-[1.1]">
-          Plans and features
-        </h2>
+        <div className="max-w-[600px]">
+          <h2 className="text-[36px] sm:text-[46px] font-bold tracking-[-0.03em] leading-[1.1]">
+            Plans and features
+          </h2>
+          <p
+            className={cn(
+              "mt-2.5 text-[14.5px] leading-relaxed",
+              isDark ? "text-[#9B9A97]" : "text-[#6B6B6B]"
+            )}
+          >
+            Start free with ad-supported essentials, or upgrade to Premium for an ad-free workspace with voice notes, WhatsApp automation, and Nuvio AI.
+          </p>
+        </div>
 
         <div
           className={cn(
-            "inline-flex w-fit items-center rounded-full border p-0.5 text-[12px] font-medium",
+            "inline-flex w-fit shrink-0 items-center rounded-full border p-0.5 text-[12px] font-medium",
             isDark
               ? "border-white/10 bg-[#202020]"
               : "border-[#E6E6E4] bg-[#F7F7F5]"
@@ -233,7 +275,7 @@ export function LandingPlans({ theme }: { theme: "light" | "dark" }) {
                 : "text-[#6B6B6B] hover:text-[#111111]"
             )}
           >
-            Annual
+            Annual (save 20%)
           </button>
           <button
             type="button"
@@ -256,67 +298,83 @@ export function LandingPlans({ theme }: { theme: "light" | "dark" }) {
 
       {/* Responsive table container */}
       <div className="mt-10 overflow-x-auto">
-        <div className="min-w-[820px]">
-          {/* Plan header cards row */}
-          <div className="grid grid-cols-[1.5fr_repeat(4,1fr)] gap-4 items-end pb-6">
+        <div className="min-w-[640px]">
+          {/* Plan header row */}
+          <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-6 items-stretch pb-6">
             <div />
             {PLANS.map((plan) => {
               const priceText =
                 billing === "annual" ? plan.annualPrice : plan.monthlyPrice;
               return (
-                <div key={plan.id} className="pr-2">
-                  <p className="text-[14.5px] font-semibold tracking-[-0.01em]">
-                    {plan.name}
-                  </p>
-                  <p
+                <div
+                  key={plan.id}
+                  className={cn(
+                    "flex flex-col justify-between rounded-xl border p-5 transition-colors",
+                    plan.highlighted
+                      ? isDark
+                        ? "border-[#2383E2]/60 bg-[#1D2D3E]/25"
+                        : "border-[#2383E2]/50 bg-[#F4F9FE]"
+                      : isDark
+                      ? "border-white/[0.08] bg-[#202020]"
+                      : "border-[#E6E6E4] bg-[#FAFAFA]"
+                  )}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[16px] font-bold tracking-[-0.01em]">
+                        {plan.name}
+                      </p>
+                      <span
+                        className={cn(
+                          "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                          plan.highlighted
+                            ? isDark
+                              ? "bg-[#1C3829] text-[#4DAB78]"
+                              : "bg-[#E6F4EC] text-[#1E7E4E]"
+                            : isDark
+                            ? "bg-[#3B2E1E] text-[#D99B43]"
+                            : "bg-[#FEF3E2] text-[#A16207]"
+                        )}
+                      >
+                        {plan.badge}
+                      </span>
+                    </div>
+                    <p className="mt-2 flex items-baseline gap-1.5">
+                      <span className="text-[28px] font-bold tracking-tight">
+                        {priceText}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-[12px]",
+                          isDark ? "text-[#9B9A97]" : "text-[#6B6B6B]"
+                        )}
+                      >
+                        {plan.unit}
+                      </span>
+                    </p>
+                    <p
+                      className={cn(
+                        "mt-2 text-[12.5px] leading-snug",
+                        isDark ? "text-[#9B9A97]" : "text-[#6B6B6B]"
+                      )}
+                    >
+                      {plan.description}
+                    </p>
+                  </div>
+
+                  <Link
+                    href={plan.href}
                     className={cn(
-                      "mt-0.5 text-[12px] leading-snug",
-                      isDark ? "text-[#9B9A97]" : "text-[#6B6B6B]"
+                      "mt-5 inline-flex h-9 w-full items-center justify-center rounded-full text-[13px] font-medium transition-colors",
+                      plan.highlighted
+                        ? "bg-[#2383E2] text-white hover:bg-[#1B72C7]"
+                        : isDark
+                        ? "bg-[#EBEBEB] text-[#111111] hover:bg-white"
+                        : "bg-[#111111] text-white hover:bg-[#2A2A2A]"
                     )}
                   >
-                    {plan.unit ? (
-                      <>
-                        <span
-                          className={cn(
-                            "font-semibold",
-                            isDark ? "text-[#EBEBEB]" : "text-[#111111]"
-                          )}
-                        >
-                          {priceText}
-                        </span>{" "}
-                        {plan.unit}
-                      </>
-                    ) : (
-                      <span>{priceText}</span>
-                    )}
-                  </p>
-
-                  {plan.href ? (
-                    <Link
-                      href={plan.href}
-                      className={cn(
-                        "mt-3.5 inline-flex h-8 w-full items-center justify-center rounded-full text-[12.5px] font-medium transition-colors",
-                        isDark
-                          ? "bg-[#EBEBEB] text-[#111111] hover:bg-white"
-                          : "bg-[#111111] text-white hover:bg-[#2A2A2A]"
-                      )}
-                    >
-                      {plan.ctaLabel}
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setDemoOpen(true)}
-                      className={cn(
-                        "mt-3.5 inline-flex h-8 w-full items-center justify-center rounded-full border text-[12.5px] font-medium transition-colors",
-                        isDark
-                          ? "border-white/10 bg-[#242424] text-[#EBEBEB] hover:bg-[#2F2F2F]"
-                          : "border-[#E6E6E4] bg-[#F7F7F5] text-[#111111] hover:bg-[#ECECE9]"
-                      )}
-                    >
-                      {plan.ctaLabel}
-                    </button>
-                  )}
+                    {plan.ctaLabel}
+                  </Link>
                 </div>
               );
             })}
@@ -327,13 +385,15 @@ export function LandingPlans({ theme }: { theme: "light" | "dark" }) {
             <div key={section.title} className={sIdx > 0 ? "mt-10" : ""}>
               <div
                 className={cn(
-                  "pb-3 text-[13px] font-medium border-b",
+                  "grid grid-cols-[1.5fr_1fr_1fr] gap-6 pb-3 text-[13px] font-semibold border-b",
                   isDark
                     ? "border-white/[0.1] text-[#9B9A97]"
                     : "border-[#E6E6E4] text-[#6B6B6B]"
                 )}
               >
-                {section.title}
+                <span>{section.title}</span>
+                <span>Free</span>
+                <span>Premium</span>
               </div>
 
               <div>
@@ -343,7 +403,7 @@ export function LandingPlans({ theme }: { theme: "light" | "dark" }) {
                     <div
                       key={row.label}
                       className={cn(
-                        "grid grid-cols-[1.5fr_repeat(4,1fr)] gap-4 border-b py-4 items-start transition-colors",
+                        "grid grid-cols-[1.5fr_1fr_1fr] gap-6 border-b py-4 items-start transition-colors",
                         isDark
                           ? "border-white/[0.08] hover:bg-white/[0.015]"
                           : "border-[#E6E6E4] hover:bg-[#FBFBFA]"
@@ -375,7 +435,7 @@ export function LandingPlans({ theme }: { theme: "light" | "dark" }) {
                         {isTipOpen && (
                           <div
                             role="tooltip"
-                            className="pointer-events-none absolute left-[120px] top-1/2 z-30 w-[235px] -translate-y-1/2 rounded-md bg-[#2A2A2A] px-3 py-2 text-[11.5px] font-medium leading-snug text-white shadow-xl"
+                            className="pointer-events-none absolute left-[120px] top-1/2 z-30 w-[250px] -translate-y-1/2 rounded-md bg-[#2A2A2A] px-3 py-2 text-[11.5px] font-medium leading-snug text-white shadow-xl"
                           >
                             {row.tooltip}
                           </div>
@@ -386,13 +446,7 @@ export function LandingPlans({ theme }: { theme: "light" | "dark" }) {
                         <PlanCell value={row.free} isDark={isDark} />
                       </div>
                       <div className="pr-2">
-                        <PlanCell value={row.plus} isDark={isDark} />
-                      </div>
-                      <div className="pr-2">
-                        <PlanCell value={row.business} isDark={isDark} />
-                      </div>
-                      <div className="pr-2">
-                        <PlanCell value={row.enterprise} isDark={isDark} />
+                        <PlanCell value={row.premium} isDark={isDark} />
                       </div>
                     </div>
                   );
@@ -402,12 +456,6 @@ export function LandingPlans({ theme }: { theme: "light" | "dark" }) {
           ))}
         </div>
       </div>
-
-      <DemoRequestModal
-        open={demoOpen}
-        onClose={() => setDemoOpen(false)}
-        theme={theme}
-      />
     </section>
   );
 }
