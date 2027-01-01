@@ -1,0 +1,155 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useWorkspaceStore } from "@/store/useWorkspaceStore";
+import { Sidebar } from "./Sidebar";
+import { TopHeader } from "./TopHeader";
+import { SharePopover } from "./SharePopover";
+import { CommandPalette } from "./CommandPalette";
+import { AskAIPill } from "./AskAIPill";
+import { BackupModal } from "./BackupModal";
+import { FreeAdBanner } from "./FreeAdBanner";
+import { GuestBanner } from "./GuestBanner";
+import { MobileBottomNav } from "./MobileBottomNav";
+import { TaskDetailDrawer } from "./TaskDetailDrawer";
+import { ToastHost } from "./Toast";
+import { UpgradeModal } from "./UpgradeModal";
+import { HomeView } from "@/components/views/HomeView";
+import { EditorView } from "@/components/views/EditorView";
+import { ChatView } from "@/components/views/ChatView";
+import { LibraryView } from "@/components/views/LibraryView";
+import { CalendarView } from "@/components/views/CalendarView";
+import { SharedView } from "@/components/views/SharedView";
+import { MeetingsView } from "@/components/views/MeetingsView";
+import { HabitsView } from "@/components/views/HabitsView";
+import { AnalyticsView } from "@/components/views/AnalyticsView";
+import { GoalsView } from "@/components/views/GoalsView";
+import { TimerView } from "@/components/views/TimerView";
+import { TasksHubView } from "@/components/views/TasksHubView";
+import { GroupChatsView } from "@/components/views/GroupChatsView";
+import { AdminView } from "@/components/views/AdminView";
+
+import { cn } from "@/lib/utils";
+
+export function WorkspaceShell() {
+  const [hydrated, setHydrated] = useState(false);
+
+  const auth = useWorkspaceStore((s) => s.auth);
+  const theme = useWorkspaceStore((s) => s.theme);
+  const activeView = useWorkspaceStore((s) => s.activeView);
+  const commandPaletteOpen = useWorkspaceStore((s) => s.commandPaletteOpen);
+  const setCommandPaletteOpen = useWorkspaceStore((s) => s.setCommandPaletteOpen);
+  const aiDrawerOpen = useWorkspaceStore((s) => s.aiDrawerOpen);
+  const setAIDrawerOpen = useWorkspaceStore((s) => s.setAIDrawerOpen);
+  const sharePopoverOpen = useWorkspaceStore((s) => s.sharePopoverOpen);
+  const setSharePopoverOpen = useWorkspaceStore((s) => s.setSharePopoverOpen);
+  const setSidebarOpen = useWorkspaceStore((s) => s.setSidebarOpen);
+  const setView = useWorkspaceStore((s) => s.setView);
+
+  useEffect(() => {
+    setHydrated(true);
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+  }, [setSidebarOpen]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen(!commandPaletteOpen);
+      } else if (mod && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        if (activeView !== "chat") {
+          setAIDrawerOpen(!aiDrawerOpen);
+        }
+      } else if (e.key === "Escape" && sharePopoverOpen) {
+        setSharePopoverOpen(false);
+      } else if (!mod && !e.altKey && !e.shiftKey && !commandPaletteOpen) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        const isEditable =
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          (e.target as HTMLElement | null)?.isContentEditable;
+        if (!isEditable) {
+          const k = e.key.toLowerCase();
+          if (k === "h") setView("habits");
+          else if (k === "a") setView("analytics");
+          else if (k === "g") setView("goals");
+          else if (k === "t") setView("timer");
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeView, commandPaletteOpen, setCommandPaletteOpen, aiDrawerOpen, setAIDrawerOpen, sharePopoverOpen, setSharePopoverOpen, setView]);
+
+  if (!hydrated) {
+    return (
+      <div className="flex h-[100dvh] w-full bg-[#191919] text-[#EBEBEB]">
+        <div className="hidden md:block w-[240px] shrink-0 border-r border-white/[0.08] bg-[#202020]" />
+        <div className="flex flex-1 flex-col">
+          <div className="h-11 border-b border-white/[0.08] bg-[#191919]" />
+          <div className="flex flex-1 items-center justify-center text-[13px] text-[#6E6E6E]">
+            Loading workspace...
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-ws-theme={theme}
+      className={cn(
+        "flex h-[100dvh] w-full overflow-hidden bg-[#191919] text-[#EBEBEB] transition-colors duration-150",
+        theme === "light" && "ws-theme-light"
+      )}
+      onClick={() => {
+        if (sharePopoverOpen) setSharePopoverOpen(false);
+      }}
+    >
+      <Sidebar />
+
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <GuestBanner />
+        <TopHeader />
+
+        <main className="relative flex-1 overflow-hidden bg-[#191919]">
+          {activeView === "home" && <HomeView />}
+          {activeView === "editor" && <EditorView />}
+          {activeView === "chat" && <ChatView />}
+          {activeView === "library" && <LibraryView />}
+          {activeView === "calendar" && <CalendarView />}
+          {activeView === "shared" && <SharedView />}
+          {activeView === "meetings" && <MeetingsView />}
+          {activeView === "habits" && <HabitsView />}
+          {activeView === "analytics" && <AnalyticsView />}
+          {activeView === "goals" && <GoalsView />}
+          {activeView === "timer" && <TimerView />}
+          {activeView === "tasks" && <TasksHubView />}
+          {activeView === "group-chats" && <GroupChatsView />}
+          {activeView === "admin" &&
+            (auth.role === "admin" ? (
+              <AdminView />
+            ) : (
+              <GroupChatsView />
+            ))}
+        </main>
+
+        <FreeAdBanner />
+        <MobileBottomNav />
+      </div>
+
+      <TaskDetailDrawer />
+      <SharePopover />
+      <CommandPalette />
+      <BackupModal />
+      <UpgradeModal />
+      <AskAIPill />
+      <ToastHost />
+    </div>
+  );
+}

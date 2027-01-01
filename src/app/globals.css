@@ -1,0 +1,407 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+}
+
+.ws-hairline {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.ws-hairline-strong {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.ws-inline-code {
+  background-color: #2e2e2e;
+  color: #eb5757;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+/* Subtle dark scrollbars for workspace shell */
+.ws-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.ws-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ws-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+
+.ws-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* =====================================================================
+   Nuvio Workspace — Crisp Light Mode Theme Override (.ws-theme-light)
+   Preserves authentic flat Notion light palette without muddy inversions.
+   ===================================================================== */
+.ws-theme-light {
+  color-scheme: light;
+  background-color: #ffffff;
+  color: #111111;
+}
+
+.ws-theme-light .ws-scroll::-webkit-scrollbar-thumb {
+  background: rgba(17, 17, 17, 0.16);
+}
+.ws-theme-light .ws-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(17, 17, 17, 0.28);
+}
+
+/* Surfaces */
+.ws-theme-light .bg-\[\#191919\],
+.ws-theme-light .bg-\[\#242424\] {
+  background-color: #ffffff;
+}
+.ws-theme-light .bg-\[\#191919\]\/80 {
+  background-color: #f3f3f0;
+}
+.ws-theme-light .bg-\[\#202020\],
+.ws-theme-light .bg-\[\#1D1D1D\],
+.ws-theme-light .bg-\[\#1E1E1E\],
+.ws-theme-light .bg-\[\#1C1C1C\],
+.ws-theme-light .bg-\[\#1F1F1F\] {
+  background-color: #f7f7f5;
+}
+.ws-theme-light .bg-\[\#1E1E1E\]\/80,
+.ws-theme-light .bg-\[\#262626\] {
+  background-color: #f3f3f0;
+}
+.ws-theme-light .bg-\[\#161616\] {
+  background-color: #efefec;
+}
+.ws-theme-light .bg-\[\#2F2F2F\],
+.ws-theme-light .bg-\[\#2A2A2A\],
+.ws-theme-light .bg-\[\#2B2B2B\],
+.ws-theme-light .bg-\[\#2C2C2C\],
+.ws-theme-light .bg-\[\#2E2E2E\] {
+  background-color: #ecece8;
+}
+.ws-theme-light .bg-\[\#353535\] {
+  background-color: #e2e2de;
+}
+.ws-theme-light .bg-\[\#3A3A3A\] {
+  background-color: #e5e5e1;
+}
+.ws-theme-light .bg-\[\#4B4B4B\] {
+  background-color: #d4d4d0;
+}
+
+/* Hover states */
+.ws-theme-light .hover\:bg-\[\#2F2F2F\]:hover,
+.ws-theme-light .hover\:bg-\[\#2A2A2A\]:hover,
+.ws-theme-light .hover\:bg-\[\#2B2B2B\]:hover,
+.ws-theme-light .hover\:bg-\[\#2E2E2E\]:hover,
+.ws-theme-light .hover\:bg-\[\#222222\]:hover,
+.ws-theme-light .hover\:bg-\[\#242424\]:hover,
+.ws-theme-light .hover\:bg-\[\#262626\]:hover,
+.ws-theme-light .hover\:bg-\[\#333333\]:hover,
+.ws-theme-light .hover\:bg-\[\#383838\]:hover {
+  background-color: #eaeae5;
+}
+
+/* Typography */
+.ws-theme-light .text-\[\#EBEBEB\],
+.ws-theme-light .text-\[\#D4D4D4\],
+.ws-theme-light .text-\[\#D0CFCB\],
+.ws-theme-light .text-\[\#C8C7C4\],
+.ws-theme-light .text-\[\#C5C4C0\],
+.ws-theme-light .text-\[\#B6B5B2\] {
+  color: #111111;
+}
+.ws-theme-light .text-\[\#9B9A97\] {
+  color: #5f5e5b;
+}
+.ws-theme-light .text-\[\#6E6E6E\],
+.ws-theme-light .text-\[\#525252\],
+.ws-theme-light .text-\[\#555555\] {
+  color: #8a8a86;
+}
+.ws-theme-light .hover\:text-\[\#EBEBEB\]:hover,
+.ws-theme-light .hover\:text-white:hover {
+  color: #111111;
+}
+.ws-theme-light .group:hover .group-hover\:text-white {
+  color: #111111;
+}
+.ws-theme-light .placeholder\:text-\[\#6E6E6E\]::placeholder,
+.ws-theme-light .placeholder\:text-\[\#525252\]::placeholder,
+.ws-theme-light .placeholder\:text-\[\#555555\]::placeholder {
+  color: #9b9a97;
+}
+
+/* Hairline Borders & Dividers */
+.ws-theme-light [class*="border-white/"] {
+  border-color: rgba(17, 17, 17, 0.09);
+}
+.ws-theme-light [class*="divide-white/"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(17, 17, 17, 0.07);
+}
+.ws-theme-light .border-\[\#525252\] {
+  border-color: rgba(17, 17, 17, 0.32);
+}
+.ws-theme-light .ring-\[\#191919\] {
+  --tw-ring-color: #ffffff;
+}
+.ws-theme-light .border-\[\#EBEBEB\] {
+  border-color: #111111;
+}
+.ws-theme-light .ring-\[\#EBEBEB\] {
+  --tw-ring-color: #111111;
+}
+
+/* Inline Code Pill */
+.ws-theme-light .ws-inline-code {
+  background-color: #f1f1ef;
+  color: #d94646;
+}
+
+/* Semantic Status & Team Pills */
+.ws-theme-light .bg-\[\#1C3829\] {
+  background-color: #e6f4ec;
+}
+.ws-theme-light .text-\[\#4DAB78\],
+.ws-theme-light .text-\[\#57C289\],
+.ws-theme-light .text-\[\#68C492\] {
+  color: #1e7e4e;
+}
+.ws-theme-light .bg-\[\#1D2D3E\] {
+  background-color: #e3effa;
+}
+.ws-theme-light .bg-\[\#1D2D3E\]\/65 {
+  background-color: #e3effa;
+  border-color: #bfd9f2;
+}
+.ws-theme-light .bg-\[\#1D2D3E\]\/20,
+.ws-theme-light .bg-\[\#1D2D3E\]\/25,
+.ws-theme-light .bg-\[\#1D2D3E\]\/35 {
+  background-color: #f0f6fc;
+}
+.ws-theme-light .bg-\[\#3D2222\]\/40 {
+  background-color: #fcecec;
+  border-color: #f2c2bf;
+}
+.ws-theme-light .text-\[\#529CCA\],
+.ws-theme-light .text-\[\#6CB4EE\],
+.ws-theme-light .text-\[\#7FB8E6\] {
+  color: #1f6bb2;
+}
+.ws-theme-light .border-\[\#2C4766\] {
+  border-color: #bfd9f2;
+}
+.ws-theme-light .border-\[\#28513B\] {
+  border-color: #bae0ca;
+}
+.ws-theme-light .bg-\[\#3B2E1E\] {
+  background-color: #fbf1df;
+}
+.ws-theme-light .text-\[\#D99B43\],
+.ws-theme-light .text-\[\#E6AE58\],
+.ws-theme-light .text-\[\#E6B162\] {
+  color: #9a6314;
+}
+.ws-theme-light .border-\[\#59442B\] {
+  border-color: #ead3a4;
+}
+.ws-theme-light .bg-\[\#3D2222\] {
+  background-color: #fbeaea;
+}
+.ws-theme-light .text-\[\#E06C65\],
+.ws-theme-light .text-\[\#E07A73\] {
+  color: #c43e37;
+}
+.ws-theme-light .bg-\[\#2D243B\] {
+  background-color: #f1ecfa;
+}
+.ws-theme-light .bg-\[\#222D36\] {
+  background-color: #e8f0f6;
+}
+.ws-theme-light .text-\[\#7FA6C4\] {
+  color: #2f5e85;
+}
+.ws-theme-light .text-\[\#A78BFA\],
+.ws-theme-light .text-\[\#B399FA\],
+.ws-theme-light .text-\[\#B8A1F8\] {
+  color: #6941c6;
+}
+.ws-theme-light .border-\[\#433659\] {
+  border-color: #d9cdf5;
+}
+
+/* Warm Callout & Highlighted Thread */
+.ws-theme-light .bg-\[\#2A2318\] {
+  background-color: #fbf3db;
+}
+.ws-theme-light .border-\[\#4A3B22\]\/70 {
+  border-color: #ebdaa4;
+}
+.ws-theme-light .text-\[\#D8CFC0\] {
+  color: #4a3b1e;
+}
+.ws-theme-light .bg-\[\#4A3D18\]\/80 {
+  background-color: #fdeea7;
+}
+.ws-theme-light .text-\[\#F3DFA2\] {
+  color: #5c450a;
+}
+.ws-theme-light .bg-\[\#3A3118\]\/50 {
+  background-color: #fef6ce;
+}
+
+/* Indigo AI Summary Card */
+.ws-theme-light .bg-\[\#1D2030\] {
+  background-color: #f2f4fc;
+}
+.ws-theme-light .border-\[\#343B59\] {
+  border-color: #d7ddf5;
+}
+.ws-theme-light .text-\[\#C8CEFA\] {
+  color: #37427a;
+}
+.ws-theme-light .text-\[\#D8DDF0\],
+.ws-theme-light .text-\[\#DCE0F8\] {
+  color: #283154;
+}
+.ws-theme-light .bg-\[\#1D2030\] strong.text-white {
+  color: #161d3a;
+}
+
+/* Calendar Event Blocks in Light Mode */
+.ws-theme-light .bg-\[\#193529\]\/90 {
+  background-color: #e5f5ec;
+}
+.ws-theme-light .text-\[\#D7F3E5\] {
+  color: #135334;
+}
+.ws-theme-light .bg-\[\#2C243E\]\/90 {
+  background-color: #efeaf9;
+}
+.ws-theme-light .text-\[\#E6DFF8\] {
+  color: #4a2e82;
+}
+.ws-theme-light .bg-\[\#1B334D\]\/95 {
+  background-color: #e2effc;
+}
+.ws-theme-light .text-\[\#DCEEFF\] {
+  color: #164b80;
+}
+.ws-theme-light .bg-\[\#3A2B18\]\/90 {
+  background-color: #fbf0dd;
+}
+.ws-theme-light .text-\[\#F8E7CE\] {
+  color: #784b10;
+}
+.ws-theme-light .bg-\[\#263240\]\/90 {
+  background-color: #e9eff5;
+}
+.ws-theme-light .text-\[\#DCE5EF\] {
+  color: #2b4157;
+}
+
+/* Home Upcoming Event Bars in Light Mode */
+.ws-theme-light .bg-\[\#244E75\] {
+  background-color: #dbeafe;
+  color: #163e6c;
+}
+.ws-theme-light .bg-\[\#244E75\] .text-white\/75 {
+  color: #1f5c9e;
+}
+.ws-theme-light .bg-\[\#264E54\] {
+  background-color: #d9f0f2;
+  color: #134a50;
+}
+.ws-theme-light .bg-\[\#2E4863\] {
+  background-color: #e3ecf5;
+  color: #1d3a57;
+}
+.ws-theme-light .bg-\[\#2F3B47\] {
+  background-color: #ebebef;
+  color: #27272a;
+}
+
+/* Syntax Highlighting in Light Mode */
+.ws-theme-light .text-\[\#9CCC65\] {
+  color: #2e7d32;
+}
+.ws-theme-light .text-\[\#82AAFF\] {
+  color: #1d56b8;
+}
+.ws-theme-light .text-\[\#C792EA\] {
+  color: #7b34b5;
+}
+.ws-theme-light .text-\[\#F78C6C\] {
+  color: #c25124;
+}
+.ws-theme-light .text-\[\#6E7681\] {
+  color: #737a82;
+}
+
+/* Waveform & AI Badge in Light Mode */
+.ws-theme-light .bg-\[\#4A4A4A\] {
+  background-color: #d2d2ce;
+}
+.ws-theme-light .bg-\[\#D4D4D4\] {
+  background-color: #191919;
+}
+.ws-theme-light .bg-\[\#F5F5F4\] {
+  background-color: #111111;
+  color: #ffffff;
+}
+.ws-theme-light .bg-\[\#5E4A16\] {
+  background-color: #fde68a;
+  color: #111111;
+}
+
+/* Ensure crisp dark select option dropdowns in light mode */
+.ws-theme-light select option {
+  background-color: #ffffff;
+  color: #111111;
+}
+
+@keyframes ws-pulse-dot {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+}
+
+.ws-live-dot {
+  animation: ws-pulse-dot 1.4s ease-in-out infinite;
+}
+
+@keyframes ws-wave-bar {
+  0%, 100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.ws-wave-active {
+  animation: ws-wave-bar 0.9s ease-in-out infinite;
+  transform-origin: center;
+}
