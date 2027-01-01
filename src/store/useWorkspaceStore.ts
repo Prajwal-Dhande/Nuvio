@@ -106,6 +106,7 @@ interface WorkspaceState {
   backupModalOpen: boolean;
   upgradeModalOpen: boolean;
   userPlan: UserPlan;
+  isAuthenticated: boolean;
   auth: AuthSession;
   supabaseStatus: "local" | "connecting" | "synced" | "error";
   toasts: ToastMessage[];
@@ -178,6 +179,7 @@ interface WorkspaceState {
   setUpgradeModalOpen: (open: boolean) => void;
   setUserPlan: (plan: UserPlan) => void;
   loginAs: (role: UserRole, user: TeamMember, email: string) => void;
+  logout: () => void;
   hydrateFromSupabase: () => Promise<void>;
   pushWorkspaceDocsToSupabase: () => void;
   pushToast: (message: string) => void;
@@ -360,10 +362,11 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       backupModalOpen: false,
       upgradeModalOpen: false,
       userPlan: "free",
+      isAuthenticated: false,
       auth: {
-        role: "admin",
-        user: TEAM_MEMBERS[0],
-        email: "admin@nuvio.app",
+        role: "member",
+        user: TEAM_MEMBERS[1],
+        email: "",
       },
       supabaseStatus: isSupabaseConfigured ? "connecting" : "local",
       toasts: [],
@@ -447,14 +450,30 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
       loginAs: (role, user, email) => {
         set({
+          isAuthenticated: true,
           auth: { role, user, email },
-          activeView: role === "admin" ? "admin" : "group-chats",
+          activeView: role === "admin" ? "admin" : "home",
         });
         get().pushToast(
           role === "admin"
             ? `Signed in as Admin (${user.name})`
             : `Signed in as Team Member (${user.name})`
         );
+      },
+
+      logout: () => {
+        set({
+          isAuthenticated: false,
+          auth: {
+            role: "member",
+            user: TEAM_MEMBERS[1],
+            email: "",
+          },
+          activeView: "home",
+          sharePopoverOpen: false,
+          activeTaskId: null,
+        });
+        get().pushToast("Signed out");
       },
 
       hydrateFromSupabase: async () => {
@@ -1667,6 +1686,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         sharedExpanded: state.sharedExpanded,
         guestBannerDismissed: state.guestBannerDismissed,
         userPlan: state.userPlan,
+        isAuthenticated: state.isAuthenticated,
         auth: state.auth,
         teamMembers: state.teamMembers,
         projects: state.projects,

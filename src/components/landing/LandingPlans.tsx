@@ -34,7 +34,7 @@ const PLANS = [
     unit: "per seat/month",
     ctaLabel: "Sign up",
     ctaStyle: "primary" as const,
-    href: "/workspace",
+    href: "/login",
   },
   {
     id: "plus",
@@ -44,7 +44,7 @@ const PLANS = [
     unit: "per seat/month",
     ctaLabel: "Get started",
     ctaStyle: "primary" as const,
-    href: "/workspace",
+    href: "/login",
   },
   {
     id: "business",
@@ -54,7 +54,7 @@ const PLANS = [
     unit: "per seat/month",
     ctaLabel: "Get started",
     ctaStyle: "primary" as const,
-    href: "/workspace",
+    href: "/login",
   },
   {
     id: "enterprise",

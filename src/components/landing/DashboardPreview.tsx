@@ -150,7 +150,7 @@ export function DashboardPreview({ theme = "light" }: { theme?: "light" | "dark"
             >
               <div className="space-y-2.5">
                 <Link
-                  href="/workspace"
+                  href="/login"
                   className={cn(
                     "flex h-7 items-center gap-2 rounded-md border px-2 text-[11px] transition-colors",
                     isDark
@@ -180,7 +180,7 @@ export function DashboardPreview({ theme = "light" }: { theme?: "light" | "dark"
                 <div className="pt-2 space-y-1">
                   <p className="px-1.5 text-[10px] font-medium text-[#8C8C8C]">Documents</p>
                   <Link
-                    href="/workspace"
+                    href="/login"
                     className={cn(
                       "flex items-center gap-1.5 rounded px-1.5 py-1 text-[11px] font-medium",
                       isDark
@@ -192,7 +192,7 @@ export function DashboardPreview({ theme = "light" }: { theme?: "light" | "dark"
                     Q4 Dashboard
                   </Link>
                   <Link
-                    href="/workspace"
+                    href="/login"
                     className={cn(
                       "flex items-center gap-1.5 rounded px-1.5 py-1 text-[11px]",
                       isDark
@@ -207,7 +207,7 @@ export function DashboardPreview({ theme = "light" }: { theme?: "light" | "dark"
               </div>
 
               <Link
-                href="/workspace"
+                href="/login"
                 className={cn(
                   "mt-10 flex items-center justify-between rounded-md border px-2 py-1.5 text-[10.5px] font-medium",
                   isDark
@@ -261,7 +261,7 @@ export function DashboardPreview({ theme = "light" }: { theme?: "light" | "dark"
                       +200
                     </span>
                   </div>
-                  <Link href="/workspace" className="font-medium hover:underline">
+                  <Link href="/login" className="font-medium hover:underline">
                     Share
                   </Link>
                   <Link2 className="h-3.5 w-3.5" />

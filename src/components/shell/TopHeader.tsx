@@ -37,6 +37,7 @@ export function TopHeader() {
   const theme = useWorkspaceStore((s) => s.theme);
   const toggleTheme = useWorkspaceStore((s) => s.toggleTheme);
   const auth = useWorkspaceStore((s) => s.auth);
+  const logout = useWorkspaceStore((s) => s.logout);
   const userPlan = useWorkspaceStore((s) => s.userPlan);
   const supabaseStatus = useWorkspaceStore((s) => s.supabaseStatus);
   const setUpgradeModalOpen = useWorkspaceStore((s) => s.setUpgradeModalOpen);
@@ -374,11 +375,14 @@ export function TopHeader() {
               <div className="absolute right-0 top-9 z-50 w-52 rounded-lg border border-white/10 bg-[#242424] p-1 shadow-xl text-[12px]">
                 <Link
                   href="/login"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={() => {
+                    logout();
+                    setMenuOpen(false);
+                  }}
                   className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[#EBEBEB] hover:bg-[#2F2F2F]"
                 >
                   <Users className="h-3.5 w-3.5 text-[#529CCA]" />
-                  Switch account ({auth.role === "admin" ? "Admin" : "Member"})
+                  Sign out ({auth.role === "admin" ? "Admin" : "Member"})
                 </Link>
                 <Link
                   href="/"

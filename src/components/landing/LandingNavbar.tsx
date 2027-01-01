@@ -74,7 +74,7 @@ export function LandingNavbar({
             Log in
           </Link>
           <Link
-            href="/workspace"
+            href="/login"
             className={cn(
               "inline-flex h-8 items-center justify-center rounded-full px-3 sm:px-4 text-[12px] sm:text-[12.5px] font-medium transition-colors whitespace-nowrap",
               isDark

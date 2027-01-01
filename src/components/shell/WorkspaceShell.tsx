@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { subscribeSupabaseChanges } from "@/lib/supabaseSync";
 import { Sidebar } from "./Sidebar";
@@ -33,8 +34,10 @@ import { AdminView } from "@/components/views/AdminView";
 import { cn } from "@/lib/utils";
 
 export function WorkspaceShell() {
+  const router = useRouter();
   const [hydrated, setHydrated] = useState(false);
 
+  const isAuthenticated = useWorkspaceStore((s) => s.isAuthenticated);
   const auth = useWorkspaceStore((s) => s.auth);
   const theme = useWorkspaceStore((s) => s.theme);
   const activeView = useWorkspaceStore((s) => s.activeView);
@@ -58,15 +61,22 @@ export function WorkspaceShell() {
     }
   }, [setSidebarOpen]);
 
+  // Redirect unauthenticated visitors to /login instead of auto-entering as Admin
+  useEffect(() => {
+    if (hydrated && !isAuthenticated) {
+      router.replace("/login");
+    }
+  }, [hydrated, isAuthenticated, router]);
+
   // Initial Supabase load + live Realtime subscription across tabs/devices
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !isAuthenticated) return;
     hydrateFromSupabase();
     const unsubscribe = subscribeSupabaseChanges(() => {
       hydrateFromSupabase();
     });
     return unsubscribe;
-  }, [hydrated, hydrateFromSupabase]);
+  }, [hydrated, isAuthenticated, hydrateFromSupabase]);
 
   // Sync secondary workspace docs (pages, habits, goals, calendar, etc.) to Supabase
   const pages = useWorkspaceStore((s) => s.pages);
@@ -127,16 +137,10 @@ export function WorkspaceShell() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeView, commandPaletteOpen, setCommandPaletteOpen, aiDrawerOpen, setAIDrawerOpen, sharePopoverOpen, setSharePopoverOpen, setView]);
 
-  if (!hydrated) {
+  if (!hydrated || !isAuthenticated) {
     return (
-      <div className="flex h-[100dvh] w-full bg-[#191919] text-[#EBEBEB]">
-        <div className="hidden md:block w-[240px] shrink-0 border-r border-white/[0.08] bg-[#202020]" />
-        <div className="flex flex-1 flex-col">
-          <div className="h-11 border-b border-white/[0.08] bg-[#191919]" />
-          <div className="flex flex-1 items-center justify-center text-[13px] text-[#6E6E6E]">
-            Loading workspace...
-          </div>
-        </div>
+      <div className="flex h-[100dvh] w-full items-center justify-center bg-[#191919] text-[13px] text-[#9B9A97]">
+        {!hydrated ? "Loading workspace..." : "Redirecting to sign in..."}
       </div>
     );
   }

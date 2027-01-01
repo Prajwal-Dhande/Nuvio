@@ -209,7 +209,7 @@ export function LandingFAQ({ theme }: { theme: "light" | "dark" }) {
       >
         Learn more in our{" "}
         <Link
-          href="/workspace"
+          href="/login"
           className={cn(
             "underline underline-offset-4 transition-colors",
             isDark

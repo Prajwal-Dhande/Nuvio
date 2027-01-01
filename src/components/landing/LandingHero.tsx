@@ -33,7 +33,7 @@ export function LandingHero({ theme }: { theme: "light" | "dark" }) {
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Link
-            href="/workspace"
+            href="/login"
             className={cn(
               "inline-flex h-10 items-center justify-center rounded-full px-6 text-[13.5px] font-medium transition-colors",
               isDark

@@ -44,6 +44,7 @@ export function Sidebar() {
   const notetakerSteps = useWorkspaceStore((s) => s.notetakerSteps);
   const xp = useWorkspaceStore((s) => s.xp);
   const auth = useWorkspaceStore((s) => s.auth);
+  const logout = useWorkspaceStore((s) => s.logout);
   const userPlan = useWorkspaceStore((s) => s.userPlan);
   const platformTasks = useWorkspaceStore((s) => s.platformTasks);
   const setUpgradeModalOpen = useWorkspaceStore((s) => s.setUpgradeModalOpen);
@@ -556,8 +557,9 @@ export function Sidebar() {
             </button>
             <Link
               href="/login"
-              title="Switch account / Log out"
-              aria-label="Switch account"
+              onClick={() => logout()}
+              title="Sign out"
+              aria-label="Sign out"
               className="rounded p-1 hover:bg-[#2F2F2F] hover:text-[#EBEBEB]"
             >
               <LogOut className="h-3.5 w-3.5" />
