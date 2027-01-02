@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Clock,
   Compass,
+  Flame,
   HelpCircle,
   ListTodo,
   Plus,
@@ -65,6 +66,8 @@ export function HomeView() {
   const teamMembers = useWorkspaceStore((s) => s.teamMembers);
   const platformTasks = useWorkspaceStore((s) => s.platformTasks);
   const projects = useWorkspaceStore((s) => s.projects);
+  const habits = useWorkspaceStore((s) => s.habits);
+  const habitLogs = useWorkspaceStore((s) => s.habitLogs);
   const focusSessions = useWorkspaceStore((s) => s.focusSessions);
   const homeTasks = useWorkspaceStore((s) => s.homeTasks);
   const calendarEvents = useWorkspaceStore((s) => s.calendarEvents);
@@ -286,9 +289,20 @@ export function HomeView() {
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 6);
 
-  const focusMinutesToday = focusSessions
-    .filter((s) => s.completedAt.startsWith("Today"))
-    .reduce((sum, s) => sum + (s.minutes || 0), 0);
+  const focusSessionsToday = focusSessions.filter((s) =>
+    s.completedAt.startsWith("Today")
+  );
+  const focusMinutesToday = focusSessionsToday.reduce(
+    (sum, s) => sum + (s.minutes || 0),
+    0
+  );
+  const completedHabitIdsToday = new Set(habitLogs[todayIso] ?? []);
+  const habitsDoneToday = habits.filter((h) =>
+    completedHabitIdsToday.has(h.id)
+  ).length;
+  const habitsPct =
+    habits.length > 0 ? Math.round((habitsDoneToday / habits.length) * 100) : 0;
+  const nextUpItem = homeEventList[0] ?? null;
 
   const quickAccessCards: {
     id: string;
@@ -963,6 +977,88 @@ export function HomeView() {
           )}
         </section>
 
+        {/* Personal Today's Focus Strip */}
+        <section
+          aria-label="Personal focus strip"
+          className="mt-6 grid grid-cols-1 divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.08] bg-[#202020] sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+        >
+          <button
+            type="button"
+            onClick={() => setView("habits")}
+            className="flex items-center gap-3 p-3.5 text-left transition-colors hover:bg-[#242424]"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#3B2E1E] text-[#D99B43]">
+              <Flame className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11.5px] font-medium text-[#9B9A97]">
+                  Habits today
+                </span>
+                <span className="text-[11px] font-semibold text-[#EBEBEB] tabular-nums">
+                  {habitsDoneToday}/{habits.length}
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#2B2B2B]">
+                <div
+                  className="h-full rounded-full bg-[#4DAB78] transition-all duration-300"
+                  style={{ width: `${habitsPct}%` }}
+                />
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setView("timer")}
+            className="flex items-center gap-3 p-3.5 text-left transition-colors hover:bg-[#242424]"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2D243B] text-[#A78BFA]">
+              <Timer className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11.5px] font-medium text-[#9B9A97]">
+                Focus today
+              </p>
+              <p className="mt-0.5 truncate text-[12.5px] font-semibold text-[#EBEBEB] tabular-nums">
+                {focusMinutesToday > 0
+                  ? `${focusMinutesToday} min • ${focusSessionsToday.length} session${focusSessionsToday.length === 1 ? "" : "s"}`
+                  : "Start Pomodoro →"}
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!nextUpItem) {
+                setView("calendar");
+              } else if (nextUpItem.kind === "event") {
+                setSelectedEventId(nextUpItem.id);
+                setView("calendar");
+              } else {
+                setView("tasks");
+                setActiveTaskId(nextUpItem.id);
+              }
+            }}
+            className="flex items-center gap-3 p-3.5 text-left transition-colors hover:bg-[#242424]"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1D2D3E] text-[#529CCA]">
+              <Calendar className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11.5px] font-medium text-[#9B9A97]">
+                Next up
+              </p>
+              <p className="mt-0.5 truncate text-[12.5px] font-semibold text-[#EBEBEB]">
+                {nextUpItem
+                  ? `${nextUpItem.title} (${formatShortDate(nextUpItem.date)})`
+                  : "Schedule is clear"}
+              </p>
+            </div>
+          </button>
+        </section>
+
         {/* Two-column widget row */}
         <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Upcoming events widget */}
@@ -1092,7 +1188,12 @@ export function HomeView() {
             </div>
 
             <div className="flex-1 divide-y divide-white/[0.05]">
-              {filteredTasks.map((task) => (
+              {filteredTasks.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-white/[0.08] py-8 text-center text-[12px] text-[#6E6E6E]">
+                  No personal tasks yet. Click &ldquo;Add a task&rdquo; below to add one.
+                </p>
+              ) : (
+                filteredTasks.map((task) => (
                 <div
                   key={task.id}
                   className="group flex items-center justify-between gap-2.5 py-2.5"
@@ -1132,7 +1233,8 @@ export function HomeView() {
                     </button>
                   </div>
                 </div>
-              ))}
+                ))
+              )}
             </div>
 
             {addingTask ? (

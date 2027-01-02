@@ -115,6 +115,13 @@ const LEGACY_DISCUSSION_NOTES = new Set([
   "Dan presented initial feedback from early internal user testing.",
   "Sarah requested final staging build by tomorrow morning to kick off regression runs.",
 ]);
+const LEGACY_HOME_TASK_IDS = new Set([
+  "task-1",
+  "task-2",
+  "task-3",
+  "task-4",
+  "task-5",
+]);
 
 function sameMemberName(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -574,6 +581,11 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           }
           if (snap.personalDocs) {
             Object.assign(patch, snap.personalDocs);
+            if (Array.isArray(patch.homeTasks)) {
+              patch.homeTasks = patch.homeTasks.filter(
+                (t) => !LEGACY_HOME_TASK_IDS.has(t.id)
+              );
+            }
           }
           set(patch);
         } catch {
@@ -1919,6 +1931,12 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         if (Array.isArray(merged.discussionNotes)) {
           merged.discussionNotes = merged.discussionNotes.filter(
             (n) => !LEGACY_DISCUSSION_NOTES.has(n)
+          );
+        }
+        // Strip legacy dummy personal My tasks (task-1..task-5)
+        if (Array.isArray(merged.homeTasks)) {
+          merged.homeTasks = merged.homeTasks.filter(
+            (t) => !LEGACY_HOME_TASK_IDS.has(t.id)
           );
         }
 

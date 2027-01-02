@@ -70,48 +70,7 @@ export const INITIAL_RECENTLY_VISITED: RecentlyVisitedCard[] = [
   },
 ];
 
-export const INITIAL_HOME_TASKS: HomeTask[] = [
-  {
-    id: "task-1",
-    title: "Review Q4 dashboard specs",
-    completed: false,
-    priority: "High",
-    dueLabel: "Today",
-    dueBucket: "today",
-  },
-  {
-    id: "task-2",
-    title: "Refine Home Dashboard UI mockup",
-    completed: false,
-    priority: "Medium",
-    dueLabel: "Today",
-    dueBucket: "today",
-  },
-  {
-    id: "task-3",
-    title: "Update Notetaker onboarding checklist",
-    completed: true,
-    priority: "Low",
-    dueLabel: "Today",
-    dueBucket: "today",
-  },
-  {
-    id: "task-4",
-    title: "Prep for engineering sync",
-    completed: false,
-    priority: "Medium",
-    dueLabel: "Tomorrow",
-    dueBucket: "upcoming",
-  },
-  {
-    id: "task-5",
-    title: "Review Nuvio workspace roadmap",
-    completed: false,
-    priority: "Low",
-    dueLabel: "Upcoming",
-    dueBucket: "upcoming",
-  },
-];
+export const INITIAL_HOME_TASKS: HomeTask[] = [];
 
 export const INITIAL_PAGES: WorkspacePage[] = [
   {
