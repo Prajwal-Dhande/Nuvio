@@ -2,11 +2,15 @@
 
 import { useState } from "react";
 import {
+  AlertCircle,
   BookOpen,
   Calendar,
+  CheckCircle2,
   CheckSquare,
+  Clock,
   FileText,
   History,
+  ListTodo,
   Plus,
   Target,
   Trash2,
@@ -97,6 +101,29 @@ export function HomeView() {
   const greeting = getGreeting(now);
   const dateLabel = formatHeaderDate(now);
 
+  // Daily Summary KPI calculations (based on real assigned tasks)
+  const totalAssigned = assignedTeamTasks.length;
+  const doneAssignedCount = assignedTeamTasks.filter((t) => t.status === "Done").length;
+  const openAssignedCount = totalAssigned - doneAssignedCount;
+  const overdueAssignedCount = assignedTeamTasks.filter(
+    (t) => t.status !== "Done" && Boolean(t.dueDate) && t.dueDate < todayIso
+  ).length;
+  const dueTodayCount = assignedTeamTasks.filter(
+    (t) => t.status !== "Done" && t.dueDate === todayIso
+  ).length;
+  const dueSoonUrgentCount = overdueAssignedCount + dueTodayCount;
+  const doubtStuckCount = assignedTeamTasks.filter(
+    (t) => t.status === "Doubt" || t.status === "Stuck"
+  ).length;
+  const completionPct =
+    totalAssigned > 0 ? Math.round((doneAssignedCount / totalAssigned) * 100) : 0;
+
+  function scrollToAssignedTasks() {
+    document
+      .getElementById("assigned-tasks-section")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   const filteredTasks = homeTasks.filter((t) => {
     if (taskFilter === "today") return t.dueBucket === "today";
     if (taskFilter === "upcoming") return t.dueBucket === "upcoming";
@@ -170,8 +197,134 @@ export function HomeView() {
           {dateLabel} • Signed in as {auth.user.role} • Here&apos;s an overview of your day.
         </p>
 
+        {/* My Daily Summary KPI Row */}
+        <section
+          aria-label="Daily task summary"
+          className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3"
+        >
+          <button
+            type="button"
+            onClick={scrollToAssignedTasks}
+            className="group rounded-xl border border-white/[0.08] bg-[#202020] p-3 text-left transition-colors hover:border-[#2383E2]/40 hover:bg-[#242424] sm:p-3.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-[#9B9A97]">
+                Open Tasks
+              </span>
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1D2D3E] text-[#529CCA]">
+                <ListTodo className="h-3.5 w-3.5" />
+              </span>
+            </div>
+            <p className="mt-2 text-[22px] font-bold leading-none tracking-tight text-[#EBEBEB] tabular-nums">
+              {openAssignedCount}
+            </p>
+            <p className="mt-1.5 text-[10.5px] text-[#6E6E6E]">
+              {openAssignedCount === 0
+                ? "All caught up"
+                : `${totalAssigned} total assigned`}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={scrollToAssignedTasks}
+            className="group rounded-xl border border-white/[0.08] bg-[#202020] p-3 text-left transition-colors hover:border-[#D99B43]/40 hover:bg-[#242424] sm:p-3.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-[#9B9A97]">
+                Due Today / Late
+              </span>
+              <span
+                className={cn(
+                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-md",
+                  overdueAssignedCount > 0
+                    ? "bg-[#3D2222] text-[#E06C65]"
+                    : "bg-[#3B2E1E] text-[#D99B43]"
+                )}
+              >
+                <Clock className="h-3.5 w-3.5" />
+              </span>
+            </div>
+            <p
+              className={cn(
+                "mt-2 text-[22px] font-bold leading-none tracking-tight tabular-nums",
+                overdueAssignedCount > 0 ? "text-[#E06C65]" : "text-[#EBEBEB]"
+              )}
+            >
+              {dueSoonUrgentCount}
+            </p>
+            <p className="mt-1.5 text-[10.5px] text-[#6E6E6E]">
+              {dueSoonUrgentCount === 0
+                ? "Nothing overdue"
+                : `${overdueAssignedCount} overdue • ${dueTodayCount} today`}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={scrollToAssignedTasks}
+            className="group rounded-xl border border-white/[0.08] bg-[#202020] p-3 text-left transition-colors hover:border-[#A78BFA]/40 hover:bg-[#242424] sm:p-3.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-[#9B9A97]">
+                Doubt / Stuck
+              </span>
+              <span
+                className={cn(
+                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-md",
+                  doubtStuckCount > 0
+                    ? "bg-[#2D243B] text-[#A78BFA]"
+                    : "bg-[#262626] text-[#9B9A97]"
+                )}
+              >
+                <AlertCircle className="h-3.5 w-3.5" />
+              </span>
+            </div>
+            <p
+              className={cn(
+                "mt-2 text-[22px] font-bold leading-none tracking-tight tabular-nums",
+                doubtStuckCount > 0 ? "text-[#A78BFA]" : "text-[#EBEBEB]"
+              )}
+            >
+              {doubtStuckCount}
+            </p>
+            <p className="mt-1.5 text-[10.5px] text-[#6E6E6E]">
+              {doubtStuckCount === 0 ? "No active blockers" : "Waiting in chat"}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={scrollToAssignedTasks}
+            className="group rounded-xl border border-white/[0.08] bg-[#202020] p-3 text-left transition-colors hover:border-[#4DAB78]/40 hover:bg-[#242424] sm:p-3.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-[#9B9A97]">
+                Completed
+              </span>
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1C3829] text-[#4DAB78]">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              </span>
+            </div>
+            <p className="mt-2 text-[22px] font-bold leading-none tracking-tight text-[#4DAB78] tabular-nums">
+              {completionPct}%
+            </p>
+            <div className="mt-2 flex items-center gap-2">
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
+                <div
+                  className="h-full rounded-full bg-[#4DAB78] transition-all duration-300"
+                  style={{ width: `${completionPct}%` }}
+                />
+              </div>
+              <span className="shrink-0 text-[10px] text-[#6E6E6E] tabular-nums">
+                {doneAssignedCount}/{totalAssigned}
+              </span>
+            </div>
+          </button>
+        </section>
+
         {/* Recently visited */}
-        <section className="mt-9">
+        <section className="mt-7">
           <div className="mb-3 flex items-center gap-1.5 text-[12.5px] font-medium text-[#9B9A97]">
             <History className="h-3.5 w-3.5" />
             <span>Recently visited</span>
@@ -206,7 +359,10 @@ export function HomeView() {
         </section>
 
         {/* Assigned Team Tasks (Admin-assigned tasks visible immediately on dashboard) */}
-        <section className="mt-6 rounded-xl border border-white/[0.08] bg-[#202020] p-4">
+        <section
+          id="assigned-tasks-section"
+          className="mt-6 scroll-mt-4 rounded-xl border border-white/[0.08] bg-[#202020] p-4"
+        >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 text-[13.5px] font-semibold text-[#EBEBEB]">
