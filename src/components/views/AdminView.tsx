@@ -76,6 +76,9 @@ export function AdminView() {
     [teamMembers]
   );
   const [assignTitle, setAssignTitle] = useState("");
+  const [assignDescription, setAssignDescription] = useState("");
+  const [assignSubtaskDraft, setAssignSubtaskDraft] = useState("");
+  const [assignSubtasks, setAssignSubtasks] = useState<string[]>([]);
   const [assignProjectId, setAssignProjectId] = useState(projects[0]?.id ?? "proj-core");
   const [assignPriority, setAssignPriority] = useState<PriorityLevel>("High");
   const [assignDue, setAssignDue] = useState("2027-01-08");
@@ -322,15 +325,24 @@ export function AdminView() {
     const safeProjectId = projects.some((p) => p.id === assignProjectId)
       ? assignProjectId
       : projects[0]?.id ?? "proj-core";
+    const pendingDraft = assignSubtaskDraft.trim();
+    const finalSubtasks = pendingDraft
+      ? [...assignSubtasks, pendingDraft]
+      : assignSubtasks;
+
     const id = addPlatformTask({
       title: assignTitle.trim(),
+      description: assignDescription.trim() || undefined,
       projectId: safeProjectId,
       priority: assignPriority,
       dueDate: assignDue,
       assignees: selectedAssignMembers,
-      subtasks: ["Kickoff sync in group chat", "Final review before deadline"],
+      subtasks: finalSubtasks,
     });
     setAssignTitle("");
+    setAssignDescription("");
+    setAssignSubtaskDraft("");
+    setAssignSubtasks([]);
     setActiveGroupChatTaskId(id);
     pushToast(
       `Assigned "${assignTitle.trim()}" to ${selectedAssignMembers.map((m) => m.name).join(", ")}`
@@ -388,6 +400,73 @@ export function AdminView() {
               placeholder="Task title (e.g., Launch Checkout QA Review)..."
               className="h-9 w-full rounded-md border border-white/10 bg-[#191919] px-3 text-[12.5px] text-[#EBEBEB] placeholder:text-[#6E6E6E] outline-none focus:border-[#2383E2]"
             />
+
+            <textarea
+              rows={2}
+              value={assignDescription}
+              onChange={(e) => setAssignDescription(e.target.value)}
+              placeholder="Optional description, instructions, or links..."
+              className="w-full resize-none rounded-md border border-white/10 bg-[#191919] px-3 py-2 text-[12px] leading-relaxed text-[#EBEBEB] placeholder:text-[#6E6E6E] outline-none focus:border-[#2383E2]"
+            />
+
+            {/* Optional initial subtasks */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={assignSubtaskDraft}
+                  onChange={(e) => setAssignSubtaskDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      const clean = assignSubtaskDraft.trim();
+                      if (!clean) return;
+                      setAssignSubtasks((prev) => [...prev, clean]);
+                      setAssignSubtaskDraft("");
+                    }
+                  }}
+                  placeholder="Add checklist subtask (press Enter)..."
+                  className="h-8 flex-1 rounded-md border border-white/10 bg-[#191919] px-2.5 text-[12px] text-[#EBEBEB] placeholder:text-[#6E6E6E] outline-none focus:border-[#2383E2]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const clean = assignSubtaskDraft.trim();
+                    if (!clean) return;
+                    setAssignSubtasks((prev) => [...prev, clean]);
+                    setAssignSubtaskDraft("");
+                  }}
+                  className="inline-flex h-8 items-center gap-1 rounded-md border border-white/10 bg-[#242424] px-2.5 text-[11.5px] font-medium text-[#EBEBEB] hover:bg-[#2F2F2F]"
+                >
+                  <Plus className="h-3 w-3" />
+                  Add
+                </button>
+              </div>
+              {assignSubtasks.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {assignSubtasks.map((st, idx) => (
+                    <span
+                      key={`${st}-${idx}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#191919] px-2.5 py-0.5 text-[11px] text-[#C8C7C4]"
+                    >
+                      <span className="truncate max-w-[180px]">{st}</span>
+                      <button
+                        type="button"
+                        aria-label={`Remove subtask ${st}`}
+                        onClick={() =>
+                          setAssignSubtasks((prev) =>
+                            prev.filter((_, i) => i !== idx)
+                          )
+                        }
+                        className="text-[#6E6E6E] hover:text-[#E06C65]"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[12px]">
               <select
