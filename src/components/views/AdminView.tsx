@@ -42,6 +42,7 @@ const TRACK_BADGE: Record<TaskStatus, string> = {
 import { Avatar, AvatarGroup } from "@/components/ui/Avatar";
 import { cn, formatShortDate } from "@/lib/utils";
 import { MemberScorecard } from "./admin/MemberScorecard";
+import { ActivityFeed } from "./admin/ActivityFeed";
 
 export function AdminView() {
   const teamMembers = useWorkspaceStore((s) => s.teamMembers);
@@ -1049,6 +1050,15 @@ export function AdminView() {
             })}
           </div>
         </section>
+
+        {/* Feature 4: Live Activity & Audit Feed */}
+        <ActivityFeed
+          tasks={platformTasks}
+          onOpenChat={(taskId) => {
+            setActiveGroupChatTaskId(taskId);
+            setView("group-chats");
+          }}
+        />
 
         {/* Row 1: Smart Workload + Deadline Risk Prediction */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
