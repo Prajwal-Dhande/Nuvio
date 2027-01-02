@@ -7,6 +7,8 @@ import {
   Calendar,
   CheckCircle2,
   CheckSquare,
+  ChevronDown,
+  ChevronRight,
   Clock,
   Compass,
   ListTodo,
@@ -69,6 +71,7 @@ export function HomeView() {
   const setActiveTaskId = useWorkspaceStore((s) => s.setActiveTaskId);
   const setActiveGroupChatTaskId = useWorkspaceStore((s) => s.setActiveGroupChatTaskId);
   const updatePlatformTask = useWorkspaceStore((s) => s.updatePlatformTask);
+  const toggleSubtask = useWorkspaceStore((s) => s.toggleSubtask);
   const setSelectedEventId = useWorkspaceStore((s) => s.setSelectedEventId);
   const toggleHomeTask = useWorkspaceStore((s) => s.toggleHomeTask);
   const addHomeTask = useWorkspaceStore((s) => s.addHomeTask);
@@ -91,7 +94,16 @@ export function HomeView() {
     "all" | "active" | "due-soon" | "doubt-stuck" | "done"
   >("all");
   const [assignedSearch, setAssignedSearch] = useState("");
+  const [expandedSubtaskIds, setExpandedSubtaskIds] = useState<string[]>([]);
   const [addingTask, setAddingTask] = useState(false);
+
+  function toggleExpandedSubtasks(taskId: string) {
+    setExpandedSubtaskIds((prev) =>
+      prev.includes(taskId)
+        ? prev.filter((id) => id !== taskId)
+        : [...prev, taskId]
+    );
+  }
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskPriority, setNewTaskPriority] = useState<PriorityLevel>("Medium");
 
@@ -773,46 +785,82 @@ export function HomeView() {
                 const members = task.assignees?.length ? task.assignees : [task.assignee];
                 const proj = projects.find((p) => p.id === task.projectId);
                 const isDone = task.status === "Done";
+                const subtasks = task.subtasks ?? [];
+                const completedSubtasks = subtasks.filter((st) => st.completed).length;
+                const subtaskPct =
+                  subtasks.length > 0
+                    ? Math.round((completedSubtasks / subtasks.length) * 100)
+                    : 0;
+                const isExpanded = expandedSubtaskIds.includes(task.id);
 
                 return (
-                  <div
-                    key={task.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-2.5"
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <Checkbox
-                        checked={isDone}
-                        onChange={() =>
-                          updatePlatformTask(task.id, {
-                            status: isDone ? "In Progress" : "Done",
-                          })
-                        }
-                        ariaLabel={task.title}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setView("tasks");
-                          setActiveTaskId(task.id);
-                        }}
-                        className="min-w-0 text-left"
-                      >
-                        <p
-                          className={cn(
-                            "truncate text-[13px] font-medium hover:underline",
-                            isDone ? "line-through text-[#6E6E6E]" : "text-[#EBEBEB]"
-                          )}
-                        >
-                          {task.title}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-[#6E6E6E] truncate">
-                          {proj ? `${proj.name} • ` : ""}
-                          Due {formatShortDate(task.dueDate)} • {members.length} assigned
-                        </p>
-                      </button>
-                    </div>
+                  <div key={task.id} className="py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <Checkbox
+                          checked={isDone}
+                          onChange={() =>
+                            updatePlatformTask(task.id, {
+                              status: isDone ? "In Progress" : "Done",
+                            })
+                          }
+                          ariaLabel={task.title}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setView("tasks");
+                              setActiveTaskId(task.id);
+                            }}
+                            className="max-w-full text-left"
+                          >
+                            <p
+                              className={cn(
+                                "truncate text-[13px] font-medium hover:underline",
+                                isDone ? "line-through text-[#6E6E6E]" : "text-[#EBEBEB]"
+                              )}
+                            >
+                              {task.title}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-[#6E6E6E] truncate">
+                              {proj ? `${proj.name} • ` : ""}
+                              Due {formatShortDate(task.dueDate)} • {members.length} assigned
+                            </p>
+                          </button>
 
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                          {subtasks.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => toggleExpandedSubtasks(task.id)}
+                              aria-expanded={isExpanded}
+                              className="mt-1.5 flex w-full max-w-[240px] items-center gap-2 text-left text-[10.5px] text-[#9B9A97] hover:text-[#EBEBEB]"
+                            >
+                              {isExpanded ? (
+                                <ChevronDown className="h-3 w-3 shrink-0" />
+                              ) : (
+                                <ChevronRight className="h-3 w-3 shrink-0" />
+                              )}
+                              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#2B2B2B]">
+                                <div
+                                  className={cn(
+                                    "h-full rounded-full transition-all duration-300",
+                                    completedSubtasks === subtasks.length
+                                      ? "bg-[#4DAB78]"
+                                      : "bg-[#2383E2]"
+                                  )}
+                                  style={{ width: `${subtaskPct}%` }}
+                                />
+                              </div>
+                              <span className="shrink-0 tabular-nums font-medium">
+                                {completedSubtasks}/{subtasks.length}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <AvatarGroup
                         size="xs"
                         members={members.slice(0, 4).map((m) => ({
@@ -858,6 +906,34 @@ export function HomeView() {
                         Chat ({task.messages.length})
                       </button>
                     </div>
+                    </div>
+
+                    {isExpanded && subtasks.length > 0 && (
+                      <div className="ml-7 mt-2 space-y-1.5 rounded-lg border border-white/[0.06] bg-[#242424] px-3 py-2">
+                        {subtasks.map((st) => (
+                          <div
+                            key={st.id}
+                            className="flex items-center gap-2 text-[12px]"
+                          >
+                            <Checkbox
+                              checked={st.completed}
+                              onChange={() => toggleSubtask(task.id, st.id)}
+                              ariaLabel={st.title}
+                            />
+                            <span
+                              className={cn(
+                                "min-w-0 flex-1 truncate",
+                                st.completed
+                                  ? "line-through text-[#6E6E6E]"
+                                  : "text-[#EBEBEB]"
+                              )}
+                            >
+                              {st.title}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 );
               })}
