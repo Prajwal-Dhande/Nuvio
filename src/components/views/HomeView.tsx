@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
+  BellRing,
   BookOpen,
   Calendar,
   CheckCircle2,
@@ -61,6 +62,7 @@ const CARD_ICON_COLOR: Record<"blue" | "amber" | "emerald" | "purple", string> =
 export function HomeView() {
   const recentlyVisited = useWorkspaceStore((s) => s.recentlyVisited);
   const auth = useWorkspaceStore((s) => s.auth);
+  const teamMembers = useWorkspaceStore((s) => s.teamMembers);
   const platformTasks = useWorkspaceStore((s) => s.platformTasks);
   const projects = useWorkspaceStore((s) => s.projects);
   const homeTasks = useWorkspaceStore((s) => s.homeTasks);
@@ -97,6 +99,36 @@ export function HomeView() {
   const [newEventDate, setNewEventDate] = useState(todayIso);
   const [newEventHour, setNewEventHour] = useState("13");
 
+  const seenStorageKey = `nuvio-home-seen-msgs-${(auth.email || auth.user.name).toLowerCase()}`;
+  const [seenMsgIds, setSeenMsgIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(seenStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setSeenMsgIds(parsed);
+      } else {
+        setSeenMsgIds([]);
+      }
+    } catch {
+      setSeenMsgIds([]);
+    }
+  }, [seenStorageKey]);
+
+  function markMessagesSeen(ids: string[]) {
+    if (ids.length === 0) return;
+    setSeenMsgIds((prev) => {
+      const next = Array.from(new Set([...prev, ...ids])).slice(-200);
+      try {
+        window.localStorage.setItem(seenStorageKey, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  }
+
   const now = new Date();
   const greeting = getGreeting(now);
   const dateLabel = formatHeaderDate(now);
@@ -123,6 +155,42 @@ export function HomeView() {
       .getElementById("assigned-tasks-section")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  // Unread Admin check-ins & latest replies from other members in assigned task chats
+  const adminNames = new Set(
+    teamMembers
+      .filter((m) => m.role === "Admin")
+      .map((m) => m.name.trim().toLowerCase())
+  );
+  const myNameLower = auth.user.name.trim().toLowerCase();
+  const seenSet = new Set(seenMsgIds);
+
+  const unreadAlerts = assignedTeamTasks
+    .map((task) => {
+      const latest = [...task.messages]
+        .reverse()
+        .find((m) => m.kind !== "system");
+      if (!latest) return null;
+      if (latest.author.trim().toLowerCase() === myNameLower) return null;
+      if (seenSet.has(latest.id)) return null;
+      const fromAdmin = adminNames.has(latest.author.trim().toLowerCase());
+      const isNudge =
+        fromAdmin && latest.text.toLowerCase().includes("admin check-in");
+      return {
+        taskId: task.id,
+        taskTitle: task.title,
+        msgId: latest.id,
+        author: latest.author,
+        initials: latest.initials,
+        color: latest.color,
+        time: latest.time,
+        text: latest.text,
+        fromAdmin,
+        isNudge,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+    .sort((a, b) => Number(b.isNudge) - Number(a.isNudge) || Number(b.fromAdmin) - Number(a.fromAdmin));
 
   const filteredTasks = homeTasks.filter((t) => {
     if (taskFilter === "today") return t.dueBucket === "today";
@@ -322,6 +390,117 @@ export function HomeView() {
             </div>
           </button>
         </section>
+
+        {/* Unread Messages & Admin Check-in Banner */}
+        {unreadAlerts.length > 0 && (
+          <section
+            aria-label="Unread messages and Admin check-ins"
+            className="mt-4 overflow-hidden rounded-xl border border-white/[0.08] bg-[#202020]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-3.5 py-2.5">
+              <div className="flex items-center gap-2 text-[12px] font-semibold text-[#EBEBEB]">
+                <BellRing className="h-3.5 w-3.5 text-[#D99B43]" />
+                <span>
+                  {unreadAlerts.some((a) => a.isNudge)
+                    ? "Admin check-in & unread replies"
+                    : "Unread chat replies"}
+                </span>
+                <span className="rounded-full bg-[#3B2E1E] px-2 py-0.5 text-[10px] font-semibold text-[#D99B43] tabular-nums">
+                  {unreadAlerts.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => markMessagesSeen(unreadAlerts.map((a) => a.msgId))}
+                className="text-[11px] font-medium text-[#9B9A97] hover:text-[#EBEBEB]"
+              >
+                Mark all read
+              </button>
+            </div>
+
+            <div className="divide-y divide-white/[0.05]">
+              {unreadAlerts.slice(0, 3).map((alert) => (
+                <div
+                  key={alert.msgId}
+                  className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5"
+                >
+                  <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                    <span
+                      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white"
+                      style={{ backgroundColor: alert.color }}
+                    >
+                      {alert.initials}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[12px] font-semibold text-[#EBEBEB]">
+                          {alert.author}
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded px-1.5 py-0.5 text-[10px] font-semibold",
+                            alert.isNudge
+                              ? "bg-[#3B2E1E] text-[#D99B43]"
+                              : alert.fromAdmin
+                              ? "bg-[#1D2D3E] text-[#529CCA]"
+                              : "bg-[#262626] text-[#9B9A97]"
+                          )}
+                        >
+                          {alert.isNudge
+                            ? "Admin Nudge"
+                            : alert.fromAdmin
+                            ? "Admin"
+                            : "Team"}
+                        </span>
+                        <span className="truncate text-[11px] text-[#6E6E6E]">
+                          on {alert.taskTitle} • {alert.time}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-[#9B9A97]">
+                        {alert.text}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        markMessagesSeen([alert.msgId]);
+                        setActiveGroupChatTaskId(alert.taskId);
+                        setView("group-chats");
+                      }}
+                      className="inline-flex h-7 items-center gap-1 rounded-md bg-[#2383E2] px-2.5 text-[11px] font-medium text-white hover:bg-[#1B72C7]"
+                    >
+                      <MessageSquare className="h-3 w-3" />
+                      Reply in Chat
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => markMessagesSeen([alert.msgId])}
+                      aria-label={`Dismiss reply on ${alert.taskTitle}`}
+                      title="Dismiss"
+                      className="flex h-7 w-7 items-center justify-center rounded-md text-[#6E6E6E] hover:bg-[#2F2F2F] hover:text-[#EBEBEB]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {unreadAlerts.length > 3 && (
+              <div className="border-t border-white/[0.05] px-3.5 py-2 text-right">
+                <button
+                  type="button"
+                  onClick={() => setView("group-chats")}
+                  className="text-[11px] font-medium text-[#529CCA] hover:underline"
+                >
+                  View {unreadAlerts.length - 3} more in Group Chats →
+                </button>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Recently visited */}
         <section className="mt-7">
