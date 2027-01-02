@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 export function MobileBottomNav() {
   const activeView = useWorkspaceStore((s) => s.activeView);
+  const userPlan = useWorkspaceStore((s) => s.userPlan);
   const setView = useWorkspaceStore((s) => s.setView);
   const setSidebarOpen = useWorkspaceStore((s) => s.setSidebarOpen);
 
@@ -66,7 +67,13 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile workspace navigation"
-      className="flex md:hidden shrink-0 items-center justify-around border-t border-white/[0.08] bg-[#202020] px-1 py-1"
+      className="flex md:hidden shrink-0 items-center justify-around border-t border-white/[0.08] bg-[#202020] px-1 pt-1"
+      style={{
+        paddingBottom:
+          userPlan === "free"
+            ? "0.25rem"
+            : "max(0.35rem, env(safe-area-inset-bottom))",
+      }}
     >
       {items.map((item) => {
         const Icon = item.icon;
@@ -76,7 +83,7 @@ export function MobileBottomNav() {
             type="button"
             onClick={item.onClick}
             className={cn(
-              "flex min-w-[56px] flex-col items-center gap-0.5 rounded-md py-1 text-[10px] font-medium transition-colors",
+              "flex min-h-[48px] min-w-[56px] flex-1 flex-col items-center justify-center gap-0.5 rounded-md py-1 text-[10px] font-medium transition-transform touch-manipulation active:scale-95",
               item.active
                 ? "text-[#2383E2]"
                 : "text-[#9B9A97] hover:text-[#EBEBEB]"

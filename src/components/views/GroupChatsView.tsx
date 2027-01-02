@@ -493,7 +493,7 @@ export function GroupChatsView() {
                         {m.kind === "voice" ? (
                           <div className="mt-2 space-y-1.5">
                             {m.audioUrl ? (
-                              <audio controls src={m.audioUrl} className="h-8 w-full min-w-[200px]" />
+                              <audio controls src={m.audioUrl} className="h-8 w-full min-w-[160px] max-w-full" />
                             ) : (
                               <div className="flex items-center gap-2 rounded bg-[#191919]/80 px-2.5 py-1.5">
                                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2383E2] text-white">

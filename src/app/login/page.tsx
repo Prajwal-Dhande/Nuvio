@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { NuvioLogo } from "@/components/ui/NuvioLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { TEAM_MEMBERS } from "@/store/seed";
 import type { TeamMember } from "@/store/types";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
@@ -209,6 +210,7 @@ export default function LoginPage() {
               Live DB
             </span>
           )}
+          <InstallAppButton variant="pill" theme={theme} />
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
         </div>
       </header>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, Globe } from "lucide-react";
 import { NuvioLogo } from "@/components/ui/NuvioLogo";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { cn } from "@/lib/utils";
 
 const LANGUAGES = [
@@ -78,7 +79,7 @@ export function LandingFooter({ theme }: { theme: "light" | "dark" }) {
           : "border-[#E6E6E4] bg-[#FFFFFF] text-[#111111]"
       )}
     >
-      <div className="mx-auto max-w-[1160px] px-6 py-16 sm:py-20">
+      <div className="mx-auto max-w-[1160px] px-4 py-12 sm:px-6 sm:py-20">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
           {/* Brand + editorial quote column */}
           <div className="flex flex-col justify-between gap-10 lg:pr-8">
@@ -129,7 +130,13 @@ export function LandingFooter({ theme }: { theme: "light" | "dark" }) {
               <ul className="space-y-2.5 text-[13.5px]">
                 {col.links.map((link) => (
                   <li key={link.label}>
-                    {link.href.startsWith("/") ? (
+                    {link.label === "Download" ? (
+                      <InstallAppButton
+                        variant="footer-link"
+                        theme={theme}
+                        label="Download"
+                      />
+                    ) : link.href.startsWith("/") ? (
                       <Link
                         href={link.href}
                         className={cn(

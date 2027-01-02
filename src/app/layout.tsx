@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { PWARegister } from "@/components/pwa/PWARegister";
+import { PWAInstallProvider } from "@/components/pwa/PWAInstallProvider";
 import "./globals.css";
 
 const inter = Inter({
@@ -52,8 +53,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} scroll-smooth`}>
       <body className="font-sans antialiased overflow-x-hidden">
-        {children}
-        <PWARegister />
+        <PWAInstallProvider>
+          {children}
+          <PWARegister />
+        </PWAInstallProvider>
       </body>
     </html>
   );

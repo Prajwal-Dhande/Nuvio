@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { NuvioLogo } from "@/components/ui/NuvioLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -60,12 +61,13 @@ export function LandingNavbar({
           <NuvioLogo size={26} showWordmark />
         </Link>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <InstallAppButton variant="pill" theme={theme} />
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
           <Link
             href="/login"
             className={cn(
-              "hidden sm:inline-block text-[13px] font-medium transition-colors",
+              "hidden md:inline-block text-[13px] font-medium transition-colors",
               isDark
                 ? "text-[#D4D4D4] hover:text-white"
                 : "text-[#111111] hover:text-[#6B6B6B]"
@@ -76,13 +78,14 @@ export function LandingNavbar({
           <Link
             href="/login"
             className={cn(
-              "inline-flex h-8 items-center justify-center rounded-full px-3 sm:px-4 text-[12px] sm:text-[12.5px] font-medium transition-colors whitespace-nowrap",
+              "inline-flex h-8 items-center justify-center rounded-full px-3 sm:px-4 text-[12px] sm:text-[12.5px] font-medium transition-colors whitespace-nowrap touch-manipulation",
               isDark
                 ? "bg-[#EBEBEB] text-[#111111] hover:bg-white"
                 : "bg-[#111111] text-white hover:bg-[#2A2A2A]"
             )}
           >
-            Get started free
+            <span className="hidden sm:inline">Get started free</span>
+            <span className="sm:hidden">Start free</span>
           </Link>
         </div>
       </div>

@@ -33,6 +33,7 @@ import { getLevelInfo } from "@/lib/productivity";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { NuvioLogo } from "@/components/ui/NuvioLogo";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { MiniCalendar } from "./MiniCalendar";
 
 export function Sidebar() {
@@ -99,7 +100,13 @@ export function Sidebar() {
         onClick={() => setSidebarOpen(false)}
       />
 
-      <aside className="fixed inset-y-0 left-0 z-[70] flex h-full w-[270px] max-w-[84vw] shrink-0 flex-col justify-between border-r border-white/[0.08] bg-[#202020] text-[#9B9A97] shadow-2xl select-none md:static md:z-auto md:w-[240px] md:max-w-none md:shadow-none">
+      <aside
+        className="fixed inset-y-0 left-0 z-[70] flex h-full w-[276px] max-w-[86vw] shrink-0 flex-col justify-between border-r border-white/[0.08] bg-[#202020] text-[#9B9A97] shadow-2xl select-none md:static md:z-auto md:w-[240px] md:max-w-none md:shadow-none"
+        style={{
+          paddingTop: "env(safe-area-inset-top)",
+          paddingBottom: "env(safe-area-inset-bottom)",
+        }}
+      >
       {/* Top scrollable region */}
       <div className="flex flex-1 flex-col overflow-y-auto ws-scroll px-2 pt-2.5 pb-2">
         {/* Top utility icons row */}
@@ -497,6 +504,9 @@ export function Sidebar() {
             ))}
           </div>
         </div>
+
+        {/* Install Nuvio App (PWA) */}
+        <InstallAppButton variant="sidebar" onAction={closeOnMobile} />
 
         {/* Workspace footer switcher */}
         <div className="flex h-8 items-center justify-between px-1.5">

@@ -30,6 +30,7 @@ import {
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { AvatarGroup } from "@/components/ui/Avatar";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { NotificationsPopover } from "./NotificationsPopover";
 import { cn, copyToClipboard } from "@/lib/utils";
 
@@ -285,7 +286,7 @@ export function TopHeader() {
       </div>
 
       {/* Right controls */}
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         {editedText && (
           <span className="hidden md:inline text-[11.5px] text-[#6E6E6E] mr-1">
             {editedText}
@@ -329,6 +330,8 @@ export function TopHeader() {
           <Sparkles className="h-3 w-3" />
           {userPlan === "premium" ? "Premium" : "Upgrade"}
         </button>
+
+        <InstallAppButton variant="header-icon" />
 
         <NotificationsPopover />
 
@@ -385,6 +388,10 @@ export function TopHeader() {
                 onClick={() => setMenuOpen(false)}
               />
               <div className="absolute right-0 top-9 z-50 w-52 rounded-lg border border-white/10 bg-[#242424] p-1 shadow-xl text-[12px]">
+                <InstallAppButton
+                  variant="menu"
+                  onAction={() => setMenuOpen(false)}
+                />
                 <Link
                   href="/login"
                   onClick={() => {

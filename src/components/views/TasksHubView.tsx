@@ -192,13 +192,13 @@ export function TasksHubView() {
         </div>
 
         {/* Projects strip + View switcher */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
-          <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+        <div className="flex flex-col gap-2.5 border-b border-white/[0.08] pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 text-[12px] sm:flex-wrap sm:overflow-visible sm:pb-0">
             <button
               type="button"
               onClick={() => setSelectedProjectId("all")}
               className={cn(
-                "rounded-full border px-3 py-1 transition-colors",
+                "shrink-0 whitespace-nowrap rounded-full border px-3 py-1 transition-colors",
                 selectedProjectId === "all"
                   ? "border-[#2383E2] bg-[#1D2D3E] text-[#EBEBEB] font-medium"
                   : "border-white/[0.08] text-[#9B9A97] hover:bg-[#242424]"
@@ -212,7 +212,7 @@ export function TasksHubView() {
                 type="button"
                 onClick={() => setSelectedProjectId(p.id)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition-colors",
+                  "inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border px-3 py-1 transition-colors",
                   selectedProjectId === p.id
                     ? "border-[#2383E2] bg-[#1D2D3E] text-[#EBEBEB] font-medium"
                     : "border-white/[0.08] text-[#9B9A97] hover:bg-[#242424]"
@@ -254,7 +254,7 @@ export function TasksHubView() {
               <button
                 type="button"
                 onClick={() => setAddingProject(true)}
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[#6E6E6E] hover:bg-[#242424] hover:text-[#EBEBEB]"
+                className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full px-2.5 py-1 text-[#6E6E6E] hover:bg-[#242424] hover:text-[#EBEBEB]"
               >
                 <Plus className="h-3 w-3" />
                 Project
@@ -262,7 +262,7 @@ export function TasksHubView() {
             )}
           </div>
 
-          <div className="flex items-center rounded-md border border-white/[0.08] bg-[#202020] p-0.5 text-[11.5px]">
+          <div className="flex w-fit shrink-0 items-center rounded-md border border-white/[0.08] bg-[#202020] p-0.5 text-[11.5px]">
             {(
               [
                 { id: "kanban", label: "Kanban", icon: Columns3 },
@@ -293,12 +293,12 @@ export function TasksHubView() {
         </div>
 
         {/* Status quick-filter pills */}
-        <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+        <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 text-[11.5px] sm:flex-wrap sm:overflow-visible sm:pb-0">
           <button
             type="button"
             onClick={() => setStatusFilter("all")}
             className={cn(
-              "rounded-full border px-2.5 py-1 font-medium transition-colors",
+              "shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 font-medium transition-colors",
               statusFilter === "all"
                 ? "border-[#2383E2] bg-[#1D2D3E] text-[#EBEBEB]"
                 : "border-white/[0.08] bg-[#202020] text-[#9B9A97] hover:text-[#EBEBEB]"
@@ -315,7 +315,7 @@ export function TasksHubView() {
                 type="button"
                 onClick={() => setStatusFilter(st)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium transition-colors",
+                  "inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium transition-colors",
                   active
                     ? "border-[#2383E2] ring-1 ring-[#2383E2]/40"
                     : "border-transparent hover:border-white/15",

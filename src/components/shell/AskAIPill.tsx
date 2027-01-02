@@ -110,10 +110,10 @@ export function AskAIPill() {
         <button
           type="button"
           onClick={() => setAIDrawerOpen(!aiDrawerOpen)}
-          className={`fixed right-3 z-40 flex h-9 items-center gap-2 rounded-full border border-white/10 bg-[#242424] pl-1.5 pr-3 text-[12px] font-medium text-[#EBEBEB] shadow-lg transition-colors hover:bg-[#2F2F2F] sm:gap-2.5 sm:pr-3.5 sm:text-[12.5px] md:right-5 ${
+          className={`fixed right-3 z-40 flex h-9 items-center gap-2 rounded-full border border-white/10 bg-[#242424] pl-1.5 pr-3 text-[12px] font-medium text-[#EBEBEB] shadow-lg transition-transform hover:bg-[#2F2F2F] touch-manipulation active:scale-95 sm:gap-2.5 sm:pr-3.5 sm:text-[12.5px] md:right-5 ${
             userPlan === "free"
               ? "bottom-[120px] md:bottom-[92px]"
-              : "bottom-[66px] md:bottom-4"
+              : "bottom-[68px] md:bottom-4"
           }`}
         >
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F5F5F4] text-[#111111]">
