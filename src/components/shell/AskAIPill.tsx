@@ -35,7 +35,7 @@ export function AskAIPill() {
         <div
           className={`fixed right-3 z-50 w-[350px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-white/10 bg-[#242424] shadow-2xl md:right-5 ${
             userPlan === "free"
-              ? "bottom-[212px] md:bottom-[138px]"
+              ? "bottom-[168px] md:bottom-[138px]"
               : "bottom-[114px] md:bottom-16"
           }`}
         >
@@ -107,7 +107,7 @@ export function AskAIPill() {
           onClick={() => setAIDrawerOpen(!aiDrawerOpen)}
           className={`fixed right-3 z-40 flex h-9 items-center gap-2 rounded-full border border-white/10 bg-[#242424] pl-1.5 pr-3 text-[12px] font-medium text-[#EBEBEB] shadow-lg transition-colors hover:bg-[#2F2F2F] sm:gap-2.5 sm:pr-3.5 sm:text-[12.5px] md:right-5 ${
             userPlan === "free"
-              ? "bottom-[168px] md:bottom-[92px]"
+              ? "bottom-[120px] md:bottom-[92px]"
               : "bottom-[66px] md:bottom-4"
           }`}
         >

@@ -10,11 +10,11 @@ export function LandingHero({ theme }: { theme: "light" | "dark" }) {
   const isDark = theme === "dark";
 
   return (
-    <section className="pt-14 sm:pt-20 text-center px-6">
+    <section className="pt-12 sm:pt-20 text-center px-4 sm:px-6">
       <div className="mx-auto max-w-[780px]">
         <h1
           className={cn(
-            "text-[42px] sm:text-[62px] font-bold tracking-[-0.035em] leading-[1.06]",
+            "text-[34px] sm:text-[52px] md:text-[62px] font-bold tracking-[-0.035em] leading-[1.08]",
             isDark ? "text-[#EBEBEB]" : "text-[#111111]"
           )}
         >
@@ -24,7 +24,7 @@ export function LandingHero({ theme }: { theme: "light" | "dark" }) {
         </h1>
         <p
           className={cn(
-            "mt-5 text-[15px] sm:text-[17px] font-normal",
+            "mt-4 sm:mt-5 text-[14.5px] sm:text-[17px] leading-relaxed font-normal",
             isDark ? "text-[#9B9A97]" : "text-[#6B6B6B]"
           )}
         >

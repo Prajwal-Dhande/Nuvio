@@ -184,8 +184,8 @@ export function WorkspaceShell() {
             ))}
         </main>
 
-        <FreeAdBanner />
         <MobileBottomNav />
+        <FreeAdBanner />
       </div>
 
       <TaskDetailDrawer />

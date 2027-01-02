@@ -243,16 +243,16 @@ export function AdminView() {
   }
 
   return (
-    <div className="h-full overflow-y-auto ws-scroll px-5 sm:px-8 py-6 pb-28">
-      <div className="mx-auto max-w-[1140px] space-y-6">
+    <div className="h-full overflow-y-auto ws-scroll px-4 sm:px-8 py-5 sm:py-6 pb-8">
+      <div className="mx-auto max-w-[1140px] space-y-5 sm:space-y-6">
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="flex items-center gap-2 text-[28px] sm:text-[32px] font-bold tracking-[-0.025em] text-[#EBEBEB]">
-              <Shield className="h-6 w-6 text-[#529CCA]" />
+            <h1 className="flex items-center gap-2 text-[24px] sm:text-[30px] font-bold tracking-[-0.025em] leading-tight text-[#EBEBEB]">
+              <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-[#529CCA]" />
               Admin &amp; Operations
             </h1>
-            <p className="mt-1 text-[13px] text-[#9B9A97]">
+            <p className="mt-1 text-[13px] leading-relaxed text-[#9B9A97]">
               Assign tasks to multi-member teams, oversee every task group chat, balance workload, and manage automations.
             </p>
           </div>

@@ -423,7 +423,7 @@ export function GroupChatsView() {
                       <Avatar initials={m.initials} color={m.color} size="md" />
                       <div
                         className={cn(
-                          "max-w-[76%] rounded-xl border px-3.5 py-2.5 text-[12.5px]",
+                          "max-w-[88%] sm:max-w-[76%] rounded-xl border px-3 py-2 sm:px-3.5 sm:py-2.5 text-[12.5px] leading-relaxed",
                           m.flagged
                             ? "border-[#E06C65]/50 bg-[#3D2222]/40"
                             : isMine

@@ -119,12 +119,12 @@ export function TopHeader() {
         )}
 
         {activeView === "home" && (
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1.5 text-[#EBEBEB] font-medium">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex items-center gap-1.5 text-[#EBEBEB] font-medium whitespace-nowrap">
               <Home className="h-3.5 w-3.5 text-[#9B9A97]" />
               Home
             </span>
-            <span className="flex items-center gap-1 text-[#9B9A97]">
+            <span className="hidden sm:flex items-center gap-1 text-[#9B9A97]">
               <Lock className="h-3 w-3" />
               Private
               <ChevronDown className="h-3 w-3" />
@@ -251,23 +251,23 @@ export function TopHeader() {
         )}
 
         {activeView === "tasks" && (
-          <div className="flex items-center gap-1.5">
-            <CheckSquare className="h-3.5 w-3.5 text-[#2383E2]" />
-            <span className="text-[#EBEBEB] font-medium">Tasks &amp; Projects</span>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <CheckSquare className="h-3.5 w-3.5 shrink-0 text-[#2383E2]" />
+            <span className="truncate text-[#EBEBEB] font-medium">Tasks &amp; Projects</span>
           </div>
         )}
 
         {activeView === "group-chats" && (
-          <div className="flex items-center gap-1.5">
-            <MessageSquare className="h-3.5 w-3.5 text-[#2383E2]" />
-            <span className="text-[#EBEBEB] font-medium">Task Group Chats</span>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <MessageSquare className="h-3.5 w-3.5 shrink-0 text-[#2383E2]" />
+            <span className="truncate text-[#EBEBEB] font-medium">Task Group Chats</span>
           </div>
         )}
 
         {activeView === "admin" && (
-          <div className="flex items-center gap-1.5">
-            <Shield className="h-3.5 w-3.5 text-[#529CCA]" />
-            <span className="text-[#EBEBEB] font-medium">Admin &amp; Ops</span>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Shield className="h-3.5 w-3.5 shrink-0 text-[#529CCA]" />
+            <span className="truncate text-[#EBEBEB] font-medium">Admin &amp; Ops</span>
           </div>
         )}
       </div>

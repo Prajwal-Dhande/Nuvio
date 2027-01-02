@@ -158,15 +158,15 @@ export function TasksHubView() {
   ];
 
   return (
-    <div className="h-full overflow-y-auto ws-scroll px-5 sm:px-8 py-6 pb-28">
-      <div className="mx-auto max-w-[1160px] space-y-5">
+    <div className="h-full overflow-y-auto ws-scroll px-4 sm:px-8 py-5 sm:py-6 pb-8">
+      <div className="mx-auto max-w-[1160px] space-y-4 sm:space-y-5">
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.025em] text-[#EBEBEB]">
+            <h1 className="text-[24px] sm:text-[30px] font-bold tracking-[-0.025em] leading-tight text-[#EBEBEB]">
               Tasks &amp; Projects
             </h1>
-            <p className="mt-1 text-[13px] text-[#9B9A97]">
+            <p className="mt-1 text-[13px] leading-relaxed text-[#9B9A97]">
               Assign owners, track subtasks &amp; recurring schedules, attach files, and chat inside any task.
             </p>
           </div>
@@ -406,7 +406,7 @@ export function TasksHubView() {
 
         {/* KANBAN VIEW */}
         {viewMode === "kanban" && (
-          <div className="flex gap-3 overflow-x-auto pb-2 ws-scroll">
+          <div className="flex gap-3 overflow-x-auto pb-2 ws-scroll snap-x snap-mandatory sm:snap-none">
             {(statusFilter === "all" ? STATUS_COLS : [statusFilter]).map((col) => {
               const items = filtered.filter((t) => t.status === col);
               return (
@@ -419,7 +419,7 @@ export function TasksHubView() {
                       setDraggedId(null);
                     }
                   }}
-                  className="min-h-[220px] min-w-[225px] flex-1 rounded-xl border border-white/[0.06] bg-[#1E1E1E]/80 p-2.5"
+                  className="min-h-[210px] min-w-[82vw] snap-start sm:min-w-[235px] sm:flex-1 rounded-xl border border-white/[0.06] bg-[#1E1E1E]/80 p-2.5"
                 >
                   <div className="mb-2.5 flex items-center justify-between px-1">
                     <span

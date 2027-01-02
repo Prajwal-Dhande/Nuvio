@@ -141,13 +141,13 @@ export function HomeView() {
   }
 
   return (
-    <div className="h-full overflow-y-auto ws-scroll px-6 sm:px-10 py-10 pb-20">
+    <div className="h-full overflow-y-auto ws-scroll px-4 sm:px-8 lg:px-10 py-6 sm:py-10 pb-8">
       <div className="mx-auto max-w-[920px]">
         {/* Greeting */}
-        <h1 className="text-[30px] sm:text-[34px] font-bold tracking-[-0.025em] text-[#EBEBEB]">
+        <h1 className="text-[24px] sm:text-[32px] font-bold tracking-[-0.025em] leading-tight text-[#EBEBEB]">
           {greeting}, {firstName}
         </h1>
-        <p className="mt-1.5 text-[13.5px] text-[#9B9A97]">
+        <p className="mt-1.5 text-[13px] sm:text-[13.5px] leading-relaxed text-[#9B9A97]">
           {dateLabel} • Signed in as {auth.user.role} • Here&apos;s an overview of your day.
         </p>
 

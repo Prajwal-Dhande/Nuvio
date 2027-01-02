@@ -233,19 +233,19 @@ export function LandingPlans({ theme }: { theme: "light" | "dark" }) {
     <section
       id="pricing"
       className={cn(
-        "mx-auto w-full max-w-[1100px] px-6 pt-16 pb-8 sm:pt-24 sm:pb-12 transition-colors",
+        "mx-auto w-full max-w-[1100px] px-4 sm:px-6 pt-14 pb-8 sm:pt-24 sm:pb-12 transition-colors",
         isDark ? "text-[#EBEBEB]" : "text-[#111111]"
       )}
     >
       {/* Header row with Annual/Monthly billing toggle */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-[600px]">
-          <h2 className="text-[36px] sm:text-[46px] font-bold tracking-[-0.03em] leading-[1.1]">
+          <h2 className="text-[28px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.12]">
             Plans and features
           </h2>
           <p
             className={cn(
-              "mt-2.5 text-[14.5px] leading-relaxed",
+              "mt-2.5 text-[14px] sm:text-[15px] leading-relaxed",
               isDark ? "text-[#9B9A97]" : "text-[#6B6B6B]"
             )}
           >
@@ -296,8 +296,156 @@ export function LandingPlans({ theme }: { theme: "light" | "dark" }) {
         </div>
       </div>
 
-      {/* Responsive table container */}
-      <div className="mt-10 overflow-x-auto">
+      {/* Mobile stacked plan cards (zero horizontal scroll) */}
+      <div className="mt-8 space-y-4 md:hidden">
+        {PLANS.map((plan) => {
+          const priceText =
+            billing === "annual" ? plan.annualPrice : plan.monthlyPrice;
+          const mobileRows = FEATURE_SECTIONS.flatMap((section) =>
+            section.rows.map((row) => ({
+              label: row.label,
+              value: plan.id === "free" ? row.free : row.premium,
+            }))
+          );
+
+          return (
+            <div
+              key={`mobile-${plan.id}`}
+              className={cn(
+                "rounded-xl border p-4 transition-colors",
+                plan.highlighted
+                  ? isDark
+                    ? "border-[#2383E2]/60 bg-[#1D2D3E]/25"
+                    : "border-[#2383E2]/50 bg-[#F4F9FE]"
+                  : isDark
+                  ? "border-white/[0.08] bg-[#202020]"
+                  : "border-[#E6E6E4] bg-[#FAFAFA]"
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[16px] font-bold tracking-[-0.01em]">
+                  {plan.name}
+                </p>
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                    plan.highlighted
+                      ? isDark
+                        ? "bg-[#1C3829] text-[#4DAB78]"
+                        : "bg-[#E6F4EC] text-[#1E7E4E]"
+                      : isDark
+                      ? "bg-[#3B2E1E] text-[#D99B43]"
+                      : "bg-[#FEF3E2] text-[#A16207]"
+                  )}
+                >
+                  {plan.badge}
+                </span>
+              </div>
+
+              <p className="mt-2 flex items-baseline gap-1.5">
+                <span className="text-[26px] font-bold tracking-tight">
+                  {priceText}
+                </span>
+                <span
+                  className={cn(
+                    "text-[12px]",
+                    isDark ? "text-[#9B9A97]" : "text-[#6B6B6B]"
+                  )}
+                >
+                  {plan.unit}
+                </span>
+              </p>
+
+              <p
+                className={cn(
+                  "mt-1.5 text-[13px] leading-relaxed",
+                  isDark ? "text-[#9B9A97]" : "text-[#6B6B6B]"
+                )}
+              >
+                {plan.description}
+              </p>
+
+              <Link
+                href={plan.href}
+                className={cn(
+                  "mt-4 inline-flex h-10 w-full items-center justify-center rounded-full text-[13px] font-semibold transition-colors",
+                  plan.highlighted
+                    ? "bg-[#2383E2] text-white hover:bg-[#1B72C7]"
+                    : isDark
+                    ? "bg-[#EBEBEB] text-[#111111] hover:bg-white"
+                    : "bg-[#111111] text-white hover:bg-[#2A2A2A]"
+                )}
+              >
+                {plan.ctaLabel}
+              </Link>
+
+              <div
+                className={cn(
+                  "mt-4 divide-y border-t text-[12.5px]",
+                  isDark
+                    ? "divide-white/[0.06] border-white/[0.08]"
+                    : "divide-[#ECECE9] border-[#E6E6E4]"
+                )}
+              >
+                {mobileRows.map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex items-start justify-between gap-3 py-2.5"
+                  >
+                    <span
+                      className={cn(
+                        "leading-snug",
+                        isDark ? "text-[#C8C7C4]" : "text-[#374151]"
+                      )}
+                    >
+                      {item.label}
+                    </span>
+                    <div className="shrink-0 text-right">
+                      {item.value.type === "check" ? (
+                        <Check
+                          className={cn(
+                            "ml-auto h-4 w-4 stroke-[2.2]",
+                            isDark ? "text-[#4DAB78]" : "text-[#1E7E4E]"
+                          )}
+                        />
+                      ) : item.value.type === "dash" ? (
+                        <Minus
+                          className={cn(
+                            "ml-auto h-4 w-4",
+                            isDark ? "text-[#525252]" : "text-[#C4C4BF]"
+                          )}
+                        />
+                      ) : (
+                        <span
+                          className={cn(
+                            "text-[11.5px] font-medium",
+                            item.value.tone === "ad"
+                              ? isDark
+                                ? "text-[#D99B43]"
+                                : "text-[#A16207]"
+                              : item.value.tone === "accent"
+                              ? isDark
+                                ? "text-[#4DAB78]"
+                                : "text-[#1E7E4E]"
+                              : isDark
+                              ? "text-[#EBEBEB]"
+                              : "text-[#111111]"
+                          )}
+                        >
+                          {item.value.primary}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Desktop & tablet comparison table */}
+      <div className="mt-10 hidden overflow-x-auto md:block">
         <div className="min-w-[640px]">
           {/* Plan header row */}
           <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-6 items-stretch pb-6">

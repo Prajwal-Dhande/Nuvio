@@ -65,8 +65,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile workspace navigation"
-      className="flex md:hidden shrink-0 items-center justify-around border-t border-white/[0.08] bg-[#202020] px-1 pt-1.5"
-      style={{ paddingBottom: "max(0.4rem, env(safe-area-inset-bottom))" }}
+      className="flex md:hidden shrink-0 items-center justify-around border-t border-white/[0.08] bg-[#202020] px-1 py-1"
     >
       {items.map((item) => {
         const Icon = item.icon;
