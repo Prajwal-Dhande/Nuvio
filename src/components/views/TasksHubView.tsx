@@ -18,7 +18,7 @@ import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { PriorityLevel, TaskStatus } from "@/store/types";
 import { Avatar, AvatarGroup } from "@/components/ui/Avatar";
 import { PriorityPill } from "@/components/ui/PriorityPill";
-import { cn } from "@/lib/utils";
+import { cn, formatShortDate } from "@/lib/utils";
 
 const STATUS_COLS: TaskStatus[] = [
   "To Do",
@@ -464,7 +464,7 @@ export function TasksHubView() {
                                 (t.assignees?.length ? t.assignees : [t.assignee]).length - 3
                               )}
                             />
-                            <span>{t.dueDate.slice(5)}</span>
+                            <span>{formatShortDate(t.dueDate)}</span>
                             {t.recurring !== "None" && (
                               <span className="inline-flex items-center gap-0.5 rounded bg-[#2F2F2F] px-1">
                                 <Repeat className="h-2.5 w-2.5" />
@@ -586,7 +586,7 @@ export function TasksHubView() {
                         </option>
                       ))}
                     </select>
-                    <span className="text-[11px] text-[#9B9A97]">{t.dueDate}</span>
+                    <span className="text-[11px] text-[#9B9A97]">{formatShortDate(t.dueDate)}</span>
                   </div>
                 </button>
               );
@@ -662,7 +662,7 @@ export function TasksHubView() {
                       {t.recurring}
                     </td>
                     <td className="py-2.5 px-3 text-[11.5px] text-[#9B9A97]">
-                      {t.dueDate}
+                      {formatShortDate(t.dueDate)}
                     </td>
                     <td className="py-2.5 px-3 text-[11.5px] text-[#9B9A97]">
                       {t.subtasks.filter((s) => s.completed).length}/{t.subtasks.length}

@@ -78,12 +78,17 @@ export function WorkspaceShell() {
     return unsubscribe;
   }, [hydrated, isAuthenticated, hydrateFromSupabase]);
 
-  // Sync secondary workspace docs (pages, habits, goals, calendar, etc.) to Supabase
+  // Sync secondary shared & per-user workspace docs to Supabase
   const pages = useWorkspaceStore((s) => s.pages);
   const homeTasks = useWorkspaceStore((s) => s.homeTasks);
   const habits = useWorkspaceStore((s) => s.habits);
   const habitLogs = useWorkspaceStore((s) => s.habitLogs);
+  const reminders = useWorkspaceStore((s) => s.reminders);
   const goals = useWorkspaceStore((s) => s.goals);
+  const focusSessions = useWorkspaceStore((s) => s.focusSessions);
+  const xp = useWorkspaceStore((s) => s.xp);
+  const notifications = useWorkspaceStore((s) => s.notifications);
+  const notetakerSteps = useWorkspaceStore((s) => s.notetakerSteps);
   const libraryItems = useWorkspaceStore((s) => s.libraryItems);
   const calendarEvents = useWorkspaceStore((s) => s.calendarEvents);
   const supabaseStatus = useWorkspaceStore((s) => s.supabaseStatus);
@@ -94,11 +99,17 @@ export function WorkspaceShell() {
   }, [
     hydrated,
     supabaseStatus,
+    auth.email,
     pages,
     homeTasks,
     habits,
     habitLogs,
+    reminders,
     goals,
+    focusSessions,
+    xp,
+    notifications,
+    notetakerSteps,
     libraryItems,
     calendarEvents,
     pushWorkspaceDocsToSupabase,

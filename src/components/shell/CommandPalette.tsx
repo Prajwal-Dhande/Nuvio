@@ -33,6 +33,7 @@ interface CommandItem {
 }
 
 export function CommandPalette() {
+  const auth = useWorkspaceStore((s) => s.auth);
   const open = useWorkspaceStore((s) => s.commandPaletteOpen);
   const setOpen = useWorkspaceStore((s) => s.setCommandPaletteOpen);
   const pages = useWorkspaceStore((s) => s.pages);
@@ -44,7 +45,10 @@ export function CommandPalette() {
   const createPage = useWorkspaceStore((s) => s.createPage);
   const setSelectedEventId = useWorkspaceStore((s) => s.setSelectedEventId);
   const setActiveTaskId = useWorkspaceStore((s) => s.setActiveTaskId);
+  const setActiveGroupChatTaskId = useWorkspaceStore((s) => s.setActiveGroupChatTaskId);
   const setBackupModalOpen = useWorkspaceStore((s) => s.setBackupModalOpen);
+
+  const isAdmin = auth.role === "admin";
 
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -164,14 +168,18 @@ export function CommandPalette() {
         icon: <MessageSquare className="h-4 w-4 text-[#529CCA]" />,
         run: () => setView("group-chats"),
       },
-      {
-        id: "act-admin",
-        label: "Admin & Operations",
-        meta: "Workload, Risk, WhatsApp",
-        group: "Quick Actions",
-        icon: <Shield className="h-4 w-4 text-[#529CCA]" />,
-        run: () => setView("admin"),
-      },
+      ...(isAdmin
+        ? [
+            {
+              id: "act-admin",
+              label: "Admin & Operations",
+              meta: "Assign tasks, Tracker, Workload",
+              group: "Quick Actions",
+              icon: <Shield className="h-4 w-4 text-[#529CCA]" />,
+              run: () => setView("home"),
+            },
+          ]
+        : []),
       {
         id: "act-backup",
         label: "Save / Backup workspace JSON",
@@ -223,7 +231,16 @@ export function CommandPalette() {
       },
     }));
 
-    const platformTaskItems: CommandItem[] = platformTasks.map((t) => ({
+    const visibleTasks = isAdmin
+      ? platformTasks
+      : platformTasks.filter((t) =>
+          (t.assignees?.length ? t.assignees : [t.assignee]).some(
+            (m) =>
+              m.name.trim().toLowerCase() === auth.user.name.trim().toLowerCase()
+          )
+        );
+
+    const platformTaskItems: CommandItem[] = visibleTasks.map((t) => ({
       id: `ptk-${t.id}`,
       label: t.title,
       meta: `${t.status} • ${t.assignee.name} • ${t.subtasks.length} subtasks`,
@@ -235,7 +252,7 @@ export function CommandPalette() {
       },
     }));
 
-    const chatThreadItems: CommandItem[] = platformTasks.flatMap((t) =>
+    const chatThreadItems: CommandItem[] = visibleTasks.flatMap((t) =>
       t.messages.map((m) => ({
         id: `msg-${m.id}`,
         label: `${m.author}: ${m.text}`,
@@ -243,8 +260,8 @@ export function CommandPalette() {
         group: "Conversations",
         icon: <MessageSquare className="h-4 w-4 text-[#A78BFA]" />,
         run: () => {
-          setView("tasks");
-          setActiveTaskId(t.id);
+          setActiveGroupChatTaskId(t.id);
+          setView("group-chats");
         },
       }))
     );
@@ -259,6 +276,8 @@ export function CommandPalette() {
       ...eventItems,
     ];
   }, [
+    isAdmin,
+    auth.user.name,
     pages,
     homeTasks,
     libraryItems,
@@ -268,6 +287,7 @@ export function CommandPalette() {
     createPage,
     setSelectedEventId,
     setActiveTaskId,
+    setActiveGroupChatTaskId,
     setBackupModalOpen,
   ]);
 

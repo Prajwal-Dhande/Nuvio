@@ -521,7 +521,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           return;
         }
         try {
-          const snap = await fetchSupabaseSnapshot();
+          const email = get().auth.email;
+          const snap = await fetchSupabaseSnapshot(email);
           if (!snap) {
             set({ supabaseStatus: "error" });
             return;
@@ -540,6 +541,9 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           if (snap.workspaceDocs) {
             Object.assign(patch, snap.workspaceDocs);
           }
+          if (snap.personalDocs) {
+            Object.assign(patch, snap.personalDocs);
+          }
           set(patch);
         } catch {
           set({ supabaseStatus: "error" });
@@ -551,10 +555,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         // Skip echoing back immediately after hydrating remote changes
         if (Date.now() - lastRemoteHydrateAt < 1200) return;
         const s = get();
-        syncWorkspaceDocsDebounced({
+        const sharedPayload: Record<string, unknown> = {
           pages: s.pages,
-          homeTasks: s.homeTasks,
-          notetakerSteps: s.notetakerSteps,
           calendarEvents: s.calendarEvents,
           chatMessages: s.chatMessages,
           libraryItems: s.libraryItems,
@@ -566,17 +568,22 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           shareToWeb: s.shareToWeb,
           meetingActions: s.meetingActions,
           discussionNotes: s.discussionNotes,
+          whatsappRules: s.whatsappRules,
+          whatsappLogs: s.whatsappLogs,
+          workflows: s.workflows,
+        };
+        const personalPayload: Record<string, unknown> = {
+          homeTasks: s.homeTasks,
+          notetakerSteps: s.notetakerSteps,
           xp: s.xp,
           habits: s.habits,
           habitLogs: s.habitLogs,
           reminders: s.reminders,
           goals: s.goals,
           focusSessions: s.focusSessions,
-          whatsappRules: s.whatsappRules,
-          whatsappLogs: s.whatsappLogs,
-          workflows: s.workflows,
           notifications: s.notifications,
-        });
+        };
+        syncWorkspaceDocsDebounced(sharedPayload, personalPayload, s.auth.email);
       },
 
       setActiveTaskId: (id) => set({ activeTaskId: id }),

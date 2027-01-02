@@ -35,7 +35,7 @@ const TASK_STATUS_STYLE: Record<TaskStatus, string> = {
   "In Review": "bg-[#3B2E1E] text-[#D99B43]",
   Done: "bg-[#1C3829] text-[#4DAB78]",
 };
-import { cn, formatHeaderDate, getGreeting } from "@/lib/utils";
+import { cn, formatHeaderDate, formatShortDate, getGreeting } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { PriorityPill } from "@/components/ui/PriorityPill";
 import { AvatarGroup } from "@/components/ui/Avatar";
@@ -258,7 +258,7 @@ export function HomeView() {
                         </p>
                         <p className="mt-0.5 text-[11px] text-[#6E6E6E] truncate">
                           {proj ? `${proj.name} • ` : ""}
-                          Due {task.dueDate} • {members.length} in group chat
+                          Due {formatShortDate(task.dueDate)} • {members.length} assigned
                         </p>
                       </button>
                     </div>

@@ -38,7 +38,7 @@ const TRACK_BADGE: Record<TaskStatus, string> = {
   Done: "bg-[#1C3829] text-[#4DAB78]",
 };
 import { Avatar, AvatarGroup } from "@/components/ui/Avatar";
-import { cn } from "@/lib/utils";
+import { cn, formatShortDate } from "@/lib/utils";
 
 export function AdminView() {
   const teamMembers = useWorkspaceStore((s) => s.teamMembers);
@@ -227,9 +227,12 @@ export function AdminView() {
       return;
     }
     setAssignError("");
+    const safeProjectId = projects.some((p) => p.id === assignProjectId)
+      ? assignProjectId
+      : projects[0]?.id ?? "proj-core";
     const id = addPlatformTask({
       title: assignTitle.trim(),
-      projectId: assignProjectId,
+      projectId: safeProjectId,
       priority: assignPriority,
       dueDate: assignDue,
       assignees: selectedAssignMembers,
@@ -375,7 +378,8 @@ export function AdminView() {
 
             <button
               type="submit"
-              className="h-9 w-full rounded-md bg-[#2383E2] text-[12.5px] font-medium text-white hover:bg-[#1B72C7] transition-colors"
+              disabled={!assignTitle.trim() || selectedAssignMembers.length === 0}
+              className="h-9 w-full rounded-md bg-[#2383E2] text-[12.5px] font-medium text-white hover:bg-[#1B72C7] disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
             >
               Assign Task &amp; Create Group Chat ({selectedAssignMembers.length} member{selectedAssignMembers.length === 1 ? "" : "s"})
             </button>
@@ -394,13 +398,25 @@ export function AdminView() {
                 </p>
               </div>
               <span className="rounded-full bg-[#2A2A2A] px-2 py-0.5 text-[10.5px] text-[#9B9A97]">
-                {platformTasks.length} chats
+                {platformTasks.length} {platformTasks.length === 1 ? "chat" : "chats"}
               </span>
             </div>
 
             <div className="max-h-[228px] space-y-2 overflow-y-auto ws-scroll pr-1">
               {platformTasks.map((t) => {
+                const adminUser = teamMembers.find((m) => m.role === "Admin");
                 const members = t.assignees?.length ? t.assignees : [t.assignee];
+                const chatParticipants = [...members];
+                if (
+                  adminUser &&
+                  !chatParticipants.some(
+                    (m) =>
+                      m.name.trim().toLowerCase() ===
+                      adminUser.name.trim().toLowerCase()
+                  )
+                ) {
+                  chatParticipants.push(adminUser);
+                }
                 const flagged = t.messages.filter((m) => m.flagged).length;
                 const last = t.messages[t.messages.length - 1];
                 return (
@@ -422,14 +438,15 @@ export function AdminView() {
                       <div className="mt-1 flex items-center gap-2 text-[10.5px] text-[#6E6E6E]">
                         <AvatarGroup
                           size="xs"
-                          members={members.slice(0, 4).map((m) => ({
+                          members={chatParticipants.slice(0, 4).map((m) => ({
                             initials: m.initials,
                             color: m.color,
+                            name: `${m.name} (${m.role})`,
                           }))}
-                          extraCount={Math.max(0, members.length - 4)}
+                          extraCount={Math.max(0, chatParticipants.length - 4)}
                         />
                         <span className="truncate">
-                          {t.messages.length} msg •{" "}
+                          {chatParticipants.length} in chat • {t.messages.length} msg •{" "}
                           {last ? `${last.author}: ${last.text}` : "Empty"}
                         </span>
                       </div>
@@ -593,8 +610,8 @@ export function AdminView() {
                         <td className="py-2.5 px-3 text-[11px] text-[#9B9A97]">
                           {t.priority}
                         </td>
-                        <td className="py-2.5 px-3 text-[11px] text-[#9B9A97]">
-                          {t.dueDate}
+                        <td className="py-2.5 px-3 text-[11px] text-[#9B9A97] whitespace-nowrap">
+                          {formatShortDate(t.dueDate)}
                         </td>
                         <td className="py-2.5 px-3 text-[11px] text-[#9B9A97]">
                           {doneSubs}/{t.subtasks.length}

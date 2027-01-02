@@ -11,6 +11,8 @@ export function NotificationsPopover() {
   const markAllNotificationsRead = useWorkspaceStore((s) => s.markAllNotificationsRead);
   const setView = useWorkspaceStore((s) => s.setView);
   const setActiveTaskId = useWorkspaceStore((s) => s.setActiveTaskId);
+  const setActiveGroupChatTaskId = useWorkspaceStore((s) => s.setActiveGroupChatTaskId);
+  const auth = useWorkspaceStore((s) => s.auth);
 
   const [open, setOpen] = useState(false);
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -62,8 +64,17 @@ export function NotificationsPopover() {
                     type="button"
                     onClick={() => {
                       markNotificationRead(n.id);
-                      if (n.targetView) setView(n.targetView);
-                      if (n.targetTaskId) setActiveTaskId(n.targetTaskId);
+                      if (n.targetView === "group-chats") {
+                        if (n.targetTaskId) setActiveGroupChatTaskId(n.targetTaskId);
+                        setView("group-chats");
+                      } else if (n.targetView === "admin") {
+                        setView(auth.role === "admin" ? "home" : "tasks");
+                      } else {
+                        if (n.targetView) setView(n.targetView);
+                        if (n.targetTaskId && n.targetView === "tasks") {
+                          setActiveTaskId(n.targetTaskId);
+                        }
+                      }
                       setOpen(false);
                     }}
                     className={cn(

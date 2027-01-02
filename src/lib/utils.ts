@@ -58,3 +58,18 @@ export function formatTimer(totalSeconds: number): string {
   const secs = totalSeconds % 60;
   return [hrs, mins, secs].map((n) => String(n).padStart(2, "0")).join(":");
 }
+
+export function formatShortDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) return isoDate;
+  const year = Number(match[1]);
+  const monthIdx = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const d = new Date(year, monthIdx, day);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  return d.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}

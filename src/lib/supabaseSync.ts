@@ -11,21 +11,44 @@ export interface SupabaseSnapshot {
   projects?: ProjectItem[];
   platformTasks?: PlatformTask[];
   workspaceDocs?: Record<string, unknown>;
+  personalDocs?: Record<string, unknown>;
+}
+
+const PERSONAL_DOC_KEYS = [
+  "homeTasks",
+  "xp",
+  "habits",
+  "habitLogs",
+  "reminders",
+  "goals",
+  "focusSessions",
+  "notifications",
+  "notetakerSteps",
+] as const;
+
+function userDocKey(email?: string): string | null {
+  const clean = (email ?? "").trim().toLowerCase();
+  return clean ? `user:${clean}` : null;
 }
 
 function toMemberId(name: string): string {
   return `tm-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 }
 
-export async function fetchSupabaseSnapshot(): Promise<SupabaseSnapshot | null> {
+export async function fetchSupabaseSnapshot(
+  userEmail?: string
+): Promise<SupabaseSnapshot | null> {
   if (!supabase) return null;
+
+  const personalKey = userDocKey(userEmail);
+  const docKeys = personalKey ? ["default", personalKey] : ["default"];
 
   const [membersRes, projectsRes, tasksRes, msgsRes, docsRes] = await Promise.all([
     supabase.from("team_members").select("*").order("created_at", { ascending: true }),
     supabase.from("projects").select("*").order("created_at", { ascending: true }),
     supabase.from("tasks").select("*").order("created_at", { ascending: false }),
     supabase.from("task_messages").select("*").order("created_at", { ascending: true }),
-    supabase.from("workspace_state_docs").select("key, payload").eq("key", "default").maybeSingle(),
+    supabase.from("workspace_state_docs").select("key, payload").in("key", docKeys),
   ]);
 
   if (
@@ -111,13 +134,32 @@ export async function fetchSupabaseSnapshot(): Promise<SupabaseSnapshot | null> 
     };
   });
 
+  const docsRows = (docsRes.data ?? []) as { key: string; payload: unknown }[];
+  const defaultRow = docsRows.find((r) => r.key === "default");
+  const personalRow = personalKey
+    ? docsRows.find((r) => r.key === personalKey)
+    : undefined;
+
+  const rawDefault =
+    defaultRow?.payload && typeof defaultRow.payload === "object"
+      ? { ...(defaultRow.payload as Record<string, unknown>) }
+      : undefined;
+
+  // Strip legacy personal fields from shared default doc so users never overwrite each other
+  if (rawDefault) {
+    for (const k of PERSONAL_DOC_KEYS) {
+      delete rawDefault[k];
+    }
+  }
+
   return {
     teamMembers: teamMembers.length > 0 ? teamMembers : undefined,
     projects: projects.length > 0 ? projects : undefined,
     platformTasks,
-    workspaceDocs:
-      docsRes.data?.payload && typeof docsRes.data.payload === "object"
-        ? (docsRes.data.payload as Record<string, unknown>)
+    workspaceDocs: rawDefault,
+    personalDocs:
+      personalRow?.payload && typeof personalRow.payload === "object"
+        ? (personalRow.payload as Record<string, unknown>)
         : undefined,
   };
 }
@@ -252,17 +294,32 @@ export function syncDeleteMessage(messageId: string) {
 }
 
 let docsDebounceTimer: number | null = null;
-export function syncWorkspaceDocsDebounced(payload: Record<string, unknown>) {
+export function syncWorkspaceDocsDebounced(
+  sharedPayload: Record<string, unknown>,
+  personalPayload?: Record<string, unknown>,
+  userEmail?: string
+) {
   if (!supabase || typeof window === "undefined") return;
   if (docsDebounceTimer) window.clearTimeout(docsDebounceTimer);
   docsDebounceTimer = window.setTimeout(() => {
+    const rows: { key: string; payload: Record<string, unknown>; updated_at: string }[] = [
+      {
+        key: "default",
+        payload: sharedPayload,
+        updated_at: new Date().toISOString(),
+      },
+    ];
+    const personalKey = userDocKey(userEmail);
+    if (personalKey && personalPayload) {
+      rows.push({
+        key: personalKey,
+        payload: personalPayload,
+        updated_at: new Date().toISOString(),
+      });
+    }
     supabase!
       .from("workspace_state_docs")
-      .upsert({
-        key: "default",
-        payload,
-        updated_at: new Date().toISOString(),
-      })
+      .upsert(rows)
       .then(({ error }) => {
         if (error) console.warn("Supabase docs sync error:", error.message);
       });

@@ -6,6 +6,7 @@ import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 
 export function AskAIPill() {
   const activeView = useWorkspaceStore((s) => s.activeView);
+  const auth = useWorkspaceStore((s) => s.auth);
   const aiDrawerOpen = useWorkspaceStore((s) => s.aiDrawerOpen);
   const setAIDrawerOpen = useWorkspaceStore((s) => s.setAIDrawerOpen);
   const setView = useWorkspaceStore((s) => s.setView);
@@ -15,10 +16,14 @@ export function AskAIPill() {
 
   const [prompt, setPrompt] = useState("");
 
-  // Show the floating pill cleanly on Home, Editor, and Library (matching PDF Screens 2, 3, 5)
+  // Show the floating pill cleanly on Member Home, Editor, and Library.
+  // Hide on Admin Home so it never overlaps the Task Status Tracker Actions column.
   // On other views Ctrl+J still opens the drawer.
+  const isAdminHome =
+    auth.role === "admin" && (activeView === "home" || activeView === "admin");
   const showPill =
-    activeView === "home" || activeView === "editor" || activeView === "library";
+    !isAdminHome &&
+    (activeView === "home" || activeView === "editor" || activeView === "library");
 
   function handleSend(e: React.FormEvent) {
     e.preventDefault();
