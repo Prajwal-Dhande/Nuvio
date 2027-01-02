@@ -33,6 +33,7 @@ function formatFileSize(bytes: number): string {
 }
 
 export function TaskDetailDrawer() {
+  const auth = useWorkspaceStore((s) => s.auth);
   const teamMembers = useWorkspaceStore((s) => s.teamMembers);
   const activeTaskId = useWorkspaceStore((s) => s.activeTaskId);
   const setActiveTaskId = useWorkspaceStore((s) => s.setActiveTaskId);
@@ -96,11 +97,12 @@ export function TaskDetailDrawer() {
     e.preventDefault();
     if (!chatText.trim() || !task) return;
     addTaskChatMessage(task.id, {
-      author: "Prajwal D.",
-      initials: "PD",
-      color: "#2383E2",
+      author: auth.user.name,
+      initials: auth.user.initials,
+      color: auth.user.color,
       kind: "text",
       text: chatText.trim(),
+      isAdminPost: auth.role === "admin",
     });
     setChatText("");
   }
@@ -120,12 +122,13 @@ export function TaskDetailDrawer() {
         recorderRef.current.stop();
       } else {
         addTaskChatMessage(task.id, {
-          author: "Prajwal D.",
-          initials: "PD",
-          color: "#2383E2",
+          author: auth.user.name,
+          initials: auth.user.initials,
+          color: auth.user.color,
           kind: "voice",
           text: "Voice note update recorded for assigned members.",
           duration: dur,
+          isAdminPost: auth.role === "admin",
         });
       }
       setRecSeconds(0);
@@ -146,13 +149,14 @@ export function TaskDetailDrawer() {
         const url = URL.createObjectURL(blob);
         stream.getTracks().forEach((tr) => tr.stop());
         addTaskChatMessage(task.id, {
-          author: "Prajwal D.",
-          initials: "PD",
-          color: "#2383E2",
+          author: auth.user.name,
+          initials: auth.user.initials,
+          color: auth.user.color,
           kind: "voice",
           text: "Recorded voice note (playable audio attached).",
           duration: `0:${String(Math.max(1, recSeconds)).padStart(2, "0")}`,
           audioUrl: url,
+          isAdminPost: auth.role === "admin",
         });
       };
       recorderRef.current = mr;
@@ -265,7 +269,8 @@ export function TaskDetailDrawer() {
                       )}
                     >
                       <Avatar initials={m.initials} color={m.color} size="xs" />
-                      {m.name}
+                      <span>{m.name}</span>
+                      <span className="text-[10px] opacity-70">• {m.role}</span>
                     </button>
                   );
                 })}
@@ -527,6 +532,20 @@ export function TaskDetailDrawer() {
                       <div className="flex items-center gap-1.5">
                         <Avatar initials={m.initials} color={m.color} size="xs" />
                         <span className="font-semibold text-[#EBEBEB]">{m.author}</span>
+                        {m.kind !== "system" &&
+                          (m.isAdminPost ? (
+                            <span className="rounded bg-[#2383E2] px-1.5 py-0.5 text-[9.5px] font-semibold text-white">
+                              ADMIN
+                            </span>
+                          ) : (
+                            <span className="rounded bg-[#2F2F2F] px-1.5 py-0.5 text-[9.5px] font-medium text-[#9B9A97]">
+                              {teamMembers.find(
+                                (tm) =>
+                                  tm.name.trim().toLowerCase() ===
+                                  m.author.trim().toLowerCase()
+                              )?.role ?? "Team Member"}
+                            </span>
+                          ))}
                         <span className="text-[10.5px] text-[#6E6E6E]">{m.time}</span>
                       </div>
                       <button

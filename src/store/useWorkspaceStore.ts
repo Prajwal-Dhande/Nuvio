@@ -90,6 +90,40 @@ import {
 } from "@/lib/supabaseSync";
 
 let lastRemoteHydrateAt = 0;
+
+const LEGACY_DUMMY_TASK_IDS = new Set([
+  "pt-1",
+  "pt-2",
+  "pt-3",
+  "pt-4",
+  "pt-5",
+  "pt-6",
+  "pt-7",
+]);
+const LEGACY_DUMMY_MEMBER_NAMES = new Set([
+  "Sarah C.",
+  "Rahul M.",
+  "Priya S.",
+  "Alex K.",
+]);
+
+function sameMemberName(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+function ensureAdminInAssignees(
+  list: TeamMember[],
+  roster: TeamMember[]
+): TeamMember[] {
+  const admin = roster.find((m) => m.role === "Admin") ?? TEAM_MEMBERS[0];
+  const unique: TeamMember[] = [];
+  for (const m of [...list, admin]) {
+    if (!unique.some((u) => sameMemberName(u.name, m.name))) {
+      unique.push(m);
+    }
+  }
+  return unique;
+}
 import { buildWorkspaceAIReply } from "@/lib/aiResponder";
 
 interface WorkspaceState {
@@ -375,7 +409,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       projects: INITIAL_PROJECTS,
       platformTasks: INITIAL_PLATFORM_TASKS,
       activeTaskId: null,
-      activeGroupChatTaskId: "pt-1",
+      activeGroupChatTaskId: "",
       whatsappRules: INITIAL_WHATSAPP_RULES,
       whatsappLogs: INITIAL_WHATSAPP_LOGS,
       workflows: INITIAL_WORKFLOWS,
@@ -491,7 +525,13 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           const patch: Partial<WorkspaceState> = { supabaseStatus: "synced" };
           if (snap.teamMembers) patch.teamMembers = snap.teamMembers;
           if (snap.projects) patch.projects = snap.projects;
-          if (snap.platformTasks) patch.platformTasks = snap.platformTasks;
+          if (Array.isArray(snap.platformTasks)) {
+            patch.platformTasks = snap.platformTasks;
+            const currentChatId = get().activeGroupChatTaskId;
+            if (!snap.platformTasks.some((t) => t.id === currentChatId)) {
+              patch.activeGroupChatTaskId = snap.platformTasks[0]?.id ?? "";
+            }
+          }
           if (snap.workspaceDocs) {
             Object.assign(patch, snap.workspaceDocs);
           }
@@ -653,11 +693,16 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       addPlatformTask: (input) => {
         const id = generateId("pt");
         const clean = input.title.trim() || "Untitled Task";
-        const list =
+        const roster = get().teamMembers;
+        const requested =
           input.assignees && input.assignees.length > 0
             ? input.assignees
-            : [input.assignee ?? TEAM_MEMBERS[0]];
-        const assignee = list[0];
+            : input.assignee
+            ? [input.assignee]
+            : [];
+        const list = ensureAdminInAssignees(requested, roster);
+        const primaryNonAdmin = list.find((m) => m.role !== "Admin");
+        const assignee = primaryNonAdmin ?? list[0];
         const nowStr = new Date().toLocaleTimeString("en-US", {
           hour: "2-digit",
           minute: "2-digit",
@@ -679,20 +724,17 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             completed: false,
           })),
           attachments: [],
-          messages:
-            list.length >= 2
-              ? [
-                  {
-                    id: generateId("tcm"),
-                    author: "Nuvio System",
-                    initials: "NV",
-                    color: "#2383E2",
-                    time: nowStr,
-                    kind: "system",
-                    text: `Group chat created for ${list.length} assigned members: ${list.map((m) => m.name).join(", ")}.`,
-                  },
-                ]
-              : [],
+          messages: [
+            {
+              id: generateId("tcm"),
+              author: "Nuvio System",
+              initials: "NV",
+              color: "#2383E2",
+              time: nowStr,
+              kind: "system",
+              text: `Group chat created for ${list.length} participant(s): ${list.map((m) => `${m.name} (${m.role})`).join(", ")}.`,
+            },
+          ],
         };
         set((s) => ({
           platformTasks: [newTask, ...s.platformTasks],
@@ -725,14 +767,18 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           platformTasks: s.platformTasks.map((t) => {
             if (t.id !== taskId) return t;
             const current = t.assignees?.length ? t.assignees : [t.assignee];
-            const exists = current.some((m) => m.name === member.name);
+            const exists = current.some((m) => sameMemberName(m.name, member.name));
             let next: TeamMember[];
             if (exists) {
+              if (member.role === "Admin") {
+                get().pushToast("Admin stays in every task group chat");
+                return t;
+              }
               if (current.length <= 1) {
                 get().pushToast("At least 1 member must remain assigned");
                 return t;
               }
-              next = current.filter((m) => m.name !== member.name);
+              next = current.filter((m) => !sameMemberName(m.name, member.name));
             } else {
               next = [...current, member];
             }
@@ -744,12 +790,13 @@ export const useWorkspaceStore = create<WorkspaceState>()(
               time: "Just now",
               kind: "system",
               text: exists
-                ? `${member.name} was removed from this task group chat.`
-                : `${member.name} was added to this task group chat (${next.length} members).`,
+                ? `${member.name} (${member.role}) was removed from this task group chat.`
+                : `${member.name} (${member.role}) was added to this task group chat (${next.length} participants).`,
             };
+            const primaryNonAdmin = next.find((m) => m.role !== "Admin");
             updatedTask = {
               ...t,
-              assignee: next[0],
+              assignee: primaryNonAdmin ?? next[0],
               assignees: next,
               messages: [...t.messages, createdSys],
             };
@@ -1662,19 +1709,55 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       merge: (persistedState, currentState) => {
         const p = (persistedState as Partial<WorkspaceState>) ?? {};
         const merged = { ...currentState, ...p };
-        if (!Array.isArray(merged.teamMembers) || merged.teamMembers.length === 0) {
-          merged.teamMembers = TEAM_MEMBERS;
+
+        // Strip legacy dummy members while keeping real/user-added members
+        const rawMembers = Array.isArray(merged.teamMembers)
+          ? merged.teamMembers.filter(
+              (m) => !LEGACY_DUMMY_MEMBER_NAMES.has(m.name)
+            )
+          : [];
+        const ensuredMembers: TeamMember[] = [...rawMembers];
+        for (const seedM of TEAM_MEMBERS) {
+          if (!ensuredMembers.some((m) => sameMemberName(m.name, seedM.name))) {
+            ensuredMembers.push(seedM);
+          }
         }
-        // Ensure backward-compatible multi-assignee migration on existing localStorage tasks
+        merged.teamMembers = ensuredMembers.length > 0 ? ensuredMembers : TEAM_MEMBERS;
+
+        // Strip legacy dummy tasks/chats (pt-1..pt-7) while keeping real user tasks
+        // and guaranteeing Admin is present in every task's group chat.
         if (Array.isArray(merged.platformTasks)) {
-          merged.platformTasks = merged.platformTasks.map((t) => {
-            if (Array.isArray(t.assignees) && t.assignees.length > 0) return t;
-            const seedMatch = INITIAL_PLATFORM_TASKS.find((st) => st.id === t.id);
-            return {
-              ...t,
-              assignees: seedMatch?.assignees ?? [t.assignee ?? TEAM_MEMBERS[0]],
-            };
-          });
+          merged.platformTasks = merged.platformTasks
+            .filter((t) => !LEGACY_DUMMY_TASK_IDS.has(t.id))
+            .map((t) => {
+              const cleanedAssignees = (
+                Array.isArray(t.assignees) && t.assignees.length > 0
+                  ? t.assignees
+                  : t.assignee
+                  ? [t.assignee]
+                  : []
+              ).filter((m) => !LEGACY_DUMMY_MEMBER_NAMES.has(m.name));
+              const withAdmin = ensureAdminInAssignees(
+                cleanedAssignees,
+                merged.teamMembers
+              );
+              const primaryNonAdmin = withAdmin.find((m) => m.role !== "Admin");
+              return {
+                ...t,
+                assignee: primaryNonAdmin ?? withAdmin[0],
+                assignees: withAdmin,
+              };
+            });
+        } else {
+          merged.platformTasks = [];
+        }
+
+        if (
+          !merged.platformTasks.some(
+            (t) => t.id === merged.activeGroupChatTaskId
+          )
+        ) {
+          merged.activeGroupChatTaskId = merged.platformTasks[0]?.id ?? "";
         }
         return merged;
       },

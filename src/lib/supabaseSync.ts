@@ -114,7 +114,7 @@ export async function fetchSupabaseSnapshot(): Promise<SupabaseSnapshot | null> 
   return {
     teamMembers: teamMembers.length > 0 ? teamMembers : undefined,
     projects: projects.length > 0 ? projects : undefined,
-    platformTasks: platformTasks.length > 0 ? platformTasks : undefined,
+    platformTasks,
     workspaceDocs:
       docsRes.data?.payload && typeof docsRes.data.payload === "object"
         ? (docsRes.data.payload as Record<string, unknown>)

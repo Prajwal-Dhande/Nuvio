@@ -20,6 +20,8 @@ import { PriorityLevel } from "@/store/types";
 import { cn, formatHeaderDate, getGreeting } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { PriorityPill } from "@/components/ui/PriorityPill";
+import { AvatarGroup } from "@/components/ui/Avatar";
+import { MessageSquare } from "lucide-react";
 
 const ACCENT_TOP: Record<"blue" | "amber" | "emerald" | "purple", string> = {
   blue: "bg-[#3B82F6]",
@@ -37,15 +39,31 @@ const CARD_ICON_COLOR: Record<"blue" | "amber" | "emerald" | "purple", string> =
 
 export function HomeView() {
   const recentlyVisited = useWorkspaceStore((s) => s.recentlyVisited);
+  const auth = useWorkspaceStore((s) => s.auth);
+  const platformTasks = useWorkspaceStore((s) => s.platformTasks);
+  const projects = useWorkspaceStore((s) => s.projects);
   const homeTasks = useWorkspaceStore((s) => s.homeTasks);
   const calendarEvents = useWorkspaceStore((s) => s.calendarEvents);
   const setView = useWorkspaceStore((s) => s.setView);
+  const setActiveTaskId = useWorkspaceStore((s) => s.setActiveTaskId);
+  const setActiveGroupChatTaskId = useWorkspaceStore((s) => s.setActiveGroupChatTaskId);
+  const updatePlatformTask = useWorkspaceStore((s) => s.updatePlatformTask);
   const setSelectedEventId = useWorkspaceStore((s) => s.setSelectedEventId);
   const toggleHomeTask = useWorkspaceStore((s) => s.toggleHomeTask);
   const addHomeTask = useWorkspaceStore((s) => s.addHomeTask);
   const deleteHomeTask = useWorkspaceStore((s) => s.deleteHomeTask);
   const addCalendarEvent = useWorkspaceStore((s) => s.addCalendarEvent);
   const pushToast = useWorkspaceStore((s) => s.pushToast);
+
+  const isAdmin = auth.role === "admin";
+  const assignedTeamTasks = isAdmin
+    ? platformTasks
+    : platformTasks.filter((t) =>
+        (t.assignees?.length ? t.assignees : [t.assignee]).some(
+          (m) => m.name.trim().toLowerCase() === auth.user.name.trim().toLowerCase()
+        )
+      );
+  const firstName = auth.user.name.split(" ")[0] || auth.user.name;
 
   const [taskFilter, setTaskFilter] = useState<"all" | "today" | "upcoming">("all");
   const [addingTask, setAddingTask] = useState(false);
@@ -109,10 +127,10 @@ export function HomeView() {
       <div className="mx-auto max-w-[920px]">
         {/* Greeting */}
         <h1 className="text-[30px] sm:text-[34px] font-bold tracking-[-0.025em] text-[#EBEBEB]">
-          {greeting}, Prajwal
+          {greeting}, {firstName}
         </h1>
         <p className="mt-1.5 text-[13.5px] text-[#9B9A97]">
-          {dateLabel} • Here&apos;s an overview of your day.
+          {dateLabel} • Signed in as {auth.user.role} • Here&apos;s an overview of your day.
         </p>
 
         {/* Recently visited */}
@@ -148,6 +166,113 @@ export function HomeView() {
               </button>
             ))}
           </div>
+        </section>
+
+        {/* Assigned Team Tasks (Admin-assigned tasks visible immediately on dashboard) */}
+        <section className="mt-6 rounded-xl border border-white/[0.08] bg-[#202020] p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-[13.5px] font-semibold text-[#EBEBEB]">
+                <CheckSquare className="h-4 w-4 text-[#2383E2]" />
+                {isAdmin ? "Assigned team tasks" : "Tasks assigned to me"}
+                <span className="rounded-full bg-[#1D2D3E] px-2 py-0.5 text-[10.5px] font-semibold text-[#529CCA]">
+                  {assignedTeamTasks.length}
+                </span>
+              </h2>
+              <p className="mt-0.5 text-[11.5px] text-[#6E6E6E]">
+                {isAdmin
+                  ? "Every task you assign automatically opens a shared group chat with you and assigned members."
+                  : "Tasks assigned by Admin appear here with their shared team group chat."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setView(isAdmin ? "admin" : "tasks")}
+              className="rounded px-2 py-1 text-[11.5px] font-medium text-[#529CCA] hover:bg-[#1D2D3E]"
+            >
+              {isAdmin ? "Assign new task →" : "Open Tasks & Projects →"}
+            </button>
+          </div>
+
+          {assignedTeamTasks.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-white/[0.08] py-6 text-center text-[12px] text-[#6E6E6E]">
+              {isAdmin
+                ? "No team tasks assigned yet. Use Admin & Ops to assign a task and start a group chat."
+                : "No tasks assigned to you yet."}
+            </div>
+          ) : (
+            <div className="divide-y divide-white/[0.05]">
+              {assignedTeamTasks.map((task) => {
+                const members = task.assignees?.length ? task.assignees : [task.assignee];
+                const proj = projects.find((p) => p.id === task.projectId);
+                const isDone = task.status === "Done";
+
+                return (
+                  <div
+                    key={task.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <Checkbox
+                        checked={isDone}
+                        onChange={() =>
+                          updatePlatformTask(task.id, {
+                            status: isDone ? "In Progress" : "Done",
+                          })
+                        }
+                        ariaLabel={task.title}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setView("tasks");
+                          setActiveTaskId(task.id);
+                        }}
+                        className="min-w-0 text-left"
+                      >
+                        <p
+                          className={cn(
+                            "truncate text-[13px] font-medium hover:underline",
+                            isDone ? "line-through text-[#6E6E6E]" : "text-[#EBEBEB]"
+                          )}
+                        >
+                          {task.title}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#6E6E6E] truncate">
+                          {proj ? `${proj.name} • ` : ""}
+                          Due {task.dueDate} • {members.length} in group chat
+                        </p>
+                      </button>
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <AvatarGroup
+                        size="xs"
+                        members={members.slice(0, 4).map((m) => ({
+                          initials: m.initials,
+                          color: m.color,
+                          name: `${m.name} (${m.role})`,
+                        }))}
+                        extraCount={Math.max(0, members.length - 4)}
+                      />
+                      <PriorityPill priority={isDone ? "Done" : task.priority} />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveGroupChatTaskId(task.id);
+                          setView("group-chats");
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#242424] px-2.5 py-1 text-[11px] font-medium text-[#529CCA] hover:bg-[#2F2F2F]"
+                      >
+                        <MessageSquare className="h-3 w-3" />
+                        Chat ({task.messages.length})
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* Two-column widget row */}

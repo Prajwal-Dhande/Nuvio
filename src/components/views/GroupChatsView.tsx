@@ -43,13 +43,13 @@ export function GroupChatsView() {
 
   const [chatText, setChatText] = useState("");
   const [showMembers, setShowMembers] = useState(false);
-  const [sendAsName, setSendAsName] = useState(auth.user.name);
   const [mobileShowRoom, setMobileShowRoom] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recSeconds, setRecSeconds] = useState(0);
   const timerRef = useRef<number | null>(null);
 
   const isAdmin = auth.role === "admin";
+  const currentUser = auth.user;
 
   // Visibility rule: Admin sees ALL task group chats; Members see chats where they are assigned
   const visibleTasks = useMemo(() => {
@@ -59,28 +59,38 @@ export function GroupChatsView() {
     }));
     if (isAdmin) return normalized;
     return normalized.filter((t) =>
-      t.assignees.some((m) => m.name === auth.user.name)
+      t.assignees.some(
+        (m) => m.name.trim().toLowerCase() === currentUser.name.trim().toLowerCase()
+      )
     );
-  }, [platformTasks, isAdmin, auth.user.name]);
+  }, [platformTasks, isAdmin, currentUser.name]);
 
   const activeTask =
     visibleTasks.find((t) => t.id === activeGroupChatTaskId) ?? visibleTasks[0];
 
   const activeProject = projects.find((p) => p.id === activeTask?.projectId);
 
-  const senderObj =
-    teamMembers.find((m) => m.name === sendAsName) ?? auth.user;
+  function getMemberRole(name: string): string {
+    const inTask = activeTask?.assignees?.find(
+      (m) => m.name.trim().toLowerCase() === name.trim().toLowerCase()
+    );
+    if (inTask?.role) return inTask.role;
+    const inRoster = teamMembers.find(
+      (m) => m.name.trim().toLowerCase() === name.trim().toLowerCase()
+    );
+    return inRoster?.role ?? "Team Member";
+  }
 
   function handleSend(e: React.FormEvent) {
     e.preventDefault();
     if (!chatText.trim() || !activeTask) return;
     addTaskChatMessage(activeTask.id, {
-      author: senderObj.name,
-      initials: senderObj.initials,
-      color: senderObj.color,
+      author: currentUser.name,
+      initials: currentUser.initials,
+      color: currentUser.color,
       kind: "text",
       text: chatText.trim(),
-      isAdminPost: senderObj.role === "Admin" && isAdmin,
+      isAdminPost: isAdmin,
     });
     setChatText("");
   }
@@ -95,13 +105,13 @@ export function GroupChatsView() {
       if (timerRef.current) window.clearInterval(timerRef.current);
       setRecording(false);
       addTaskChatMessage(activeTask.id, {
-        author: senderObj.name,
-        initials: senderObj.initials,
-        color: senderObj.color,
+        author: currentUser.name,
+        initials: currentUser.initials,
+        color: currentUser.color,
         kind: "voice",
-        text: `Voice update from ${senderObj.name} regarding ${activeTask.title}.`,
+        text: `Voice update from ${currentUser.name} regarding ${activeTask.title}.`,
         duration: `0:${String(Math.max(1, recSeconds)).padStart(2, "0")}`,
-        isAdminPost: senderObj.role === "Admin" && isAdmin,
+        isAdminPost: isAdmin,
       });
       setRecSeconds(0);
       return;
@@ -141,7 +151,9 @@ export function GroupChatsView() {
         <div className="flex-1 overflow-y-auto ws-scroll divide-y divide-white/[0.05]">
           {visibleTasks.length === 0 ? (
             <div className="p-6 text-center text-[12px] text-[#6E6E6E]">
-              No task group chats assigned to you yet.
+              {isAdmin
+                ? "No task group chats yet. Assign a task in Admin & Ops to create one."
+                : "No task group chats assigned to you yet."}
             </div>
           ) : (
             visibleTasks.map((t) => {
@@ -247,9 +259,11 @@ export function GroupChatsView() {
                 </div>
 
                 <div className="mt-1 flex items-center gap-2 text-[11px] text-[#9B9A97]">
-                  <Users className="h-3 w-3" />
+                  <Users className="h-3 w-3 shrink-0" />
                   <span className="truncate">
-                    {activeTask.assignees.map((m) => m.name).join(", ")}
+                    {activeTask.assignees
+                      .map((m) => `${m.name} (${m.role})`)
+                      .join(", ")}
                   </span>
                 </div>
               </div>
@@ -292,34 +306,42 @@ export function GroupChatsView() {
               </div>
             </div>
 
-            {/* Manage Assigned Members bar (add/remove 1..5 people!) */}
+            {/* Manage Assigned Members bar */}
             {showMembers && (
               <div className="border-b border-white/[0.08] bg-[#202020] px-4 py-3">
                 <p className="mb-2 text-[11px] font-medium text-[#9B9A97]">
-                  Assign or remove members (everyone checked shares this group chat):
+                  Task group participants (Admin is always included):
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {teamMembers.map((m) => {
                     const checked = activeTask.assignees.some(
-                      (a) => a.name === m.name
+                      (a) =>
+                        a.name.trim().toLowerCase() === m.name.trim().toLowerCase()
                     );
+                    const isMemberAdmin = m.role === "Admin";
                     return (
                       <button
                         key={m.name}
                         type="button"
+                        disabled={!isAdmin && !checked}
                         onClick={() => toggleTaskAssignee(activeTask.id, m)}
                         className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors",
+                          "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors disabled:opacity-50",
                           checked
                             ? "border-[#2383E2] bg-[#1D2D3E] text-[#EBEBEB] font-medium"
                             : "border-white/10 bg-[#191919] text-[#9B9A97] hover:text-[#EBEBEB]"
                         )}
                       >
                         <Avatar initials={m.initials} color={m.color} size="xs" />
-                        {m.name}
+                        <span>{m.name}</span>
                         <span className="text-[10px] opacity-70">
-                          {checked ? "✓" : "+"}
+                          • {m.role}
                         </span>
+                        {!isMemberAdmin && (
+                          <span className="text-[10px] opacity-70">
+                            {checked ? "✓" : "+"}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -353,7 +375,10 @@ export function GroupChatsView() {
                     );
                   }
 
-                  const isMine = m.author === senderObj.name;
+                  const isMine =
+                    m.author.trim().toLowerCase() ===
+                    currentUser.name.trim().toLowerCase();
+                  const authorRole = m.isAdminPost ? "Admin" : getMemberRole(m.author);
                   return (
                     <div
                       key={m.id}
@@ -378,9 +403,13 @@ export function GroupChatsView() {
                             <span className="font-semibold text-[#EBEBEB]">
                               {m.author}
                             </span>
-                            {m.isAdminPost && (
+                            {authorRole === "Admin" ? (
                               <span className="rounded bg-[#2383E2] px-1.5 py-0.5 text-[9.5px] font-semibold text-white">
                                 ADMIN
+                              </span>
+                            ) : (
+                              <span className="rounded bg-[#2F2F2F] px-1.5 py-0.5 text-[9.5px] font-medium text-[#9B9A97]">
+                                {authorRole}
                               </span>
                             )}
                             <span className="text-[10.5px] text-[#6E6E6E]">
@@ -457,27 +486,23 @@ export function GroupChatsView() {
               )}
             </div>
 
-            {/* Composer with interactive "Send as" preview for multi-member testing */}
+            {/* Composer sending as currently signed-in account */}
             <div className="shrink-0 border-t border-white/[0.08] bg-[#202020] p-3 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9B9A97]">
-                <label className="flex items-center gap-2">
-                  <span>Send as:</span>
-                  <select
-                    value={sendAsName}
-                    onChange={(e) => setSendAsName(e.target.value)}
-                    className="rounded border border-white/10 bg-[#191919] px-2 py-0.5 text-[11px] text-[#EBEBEB] outline-none"
-                  >
-                    {teamMembers.filter(
-                      (m) =>
-                        isAdmin ||
-                        activeTask.assignees.some((a) => a.name === m.name)
-                    ).map((m) => (
-                      <option key={m.name} value={m.name}>
-                        {m.name} ({m.role})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <span className="inline-flex items-center gap-1.5">
+                  <Avatar
+                    initials={currentUser.initials}
+                    color={currentUser.color}
+                    size="xs"
+                  />
+                  <span>
+                    Posting as{" "}
+                    <strong className="font-semibold text-[#EBEBEB]">
+                      {currentUser.name}
+                    </strong>{" "}
+                    ({currentUser.role})
+                  </span>
+                </span>
                 {isAdmin && (
                   <span className="inline-flex items-center gap-1 text-[#529CCA]">
                     <Shield className="h-3 w-3" />

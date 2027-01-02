@@ -50,13 +50,15 @@ export function Sidebar() {
   const setUpgradeModalOpen = useWorkspaceStore((s) => s.setUpgradeModalOpen);
   const levelInfo = getLevelInfo(xp);
   const isAdmin = auth.role === "admin";
-  const visibleChatCount = isAdmin
-    ? platformTasks.length
+  const myTasks = isAdmin
+    ? platformTasks
     : platformTasks.filter((t) =>
         (t.assignees?.length ? t.assignees : [t.assignee]).some(
-          (m) => m.name === auth.user.name
+          (m) => m.name.trim().toLowerCase() === auth.user.name.trim().toLowerCase()
         )
-      ).length;
+      );
+  const visibleChatCount = myTasks.length;
+  const openTaskCount = myTasks.filter((t) => t.status !== "Done").length;
 
   const setViewRaw = useWorkspaceStore((s) => s.setView);
   const toggleSidebar = useWorkspaceStore((s) => s.toggleSidebar);
@@ -238,7 +240,7 @@ export function Sidebar() {
               Tasks &amp; Projects
             </span>
             <span className="rounded bg-[#2A2A2A] px-1.5 py-0.5 text-[10px] text-[#9B9A97]">
-              {platformTasks.filter((t) => t.status !== "Done").length}
+              {openTaskCount}
             </span>
           </button>
 

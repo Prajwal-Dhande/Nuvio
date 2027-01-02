@@ -1177,10 +1177,8 @@ export const DAILY_TIPS: string[] = [
 
 export const TEAM_MEMBERS: TeamMember[] = [
   { name: "Prajwal D.", initials: "PD", color: "#2383E2", role: "Admin" },
-  { name: "Sarah C.", initials: "SC", color: "#D97706", role: "Design Lead" },
-  { name: "Rahul M.", initials: "RM", color: "#059669", role: "Backend Engineer" },
-  { name: "Priya S.", initials: "PS", color: "#9333EA", role: "QA Lead" },
-  { name: "Alex K.", initials: "AK", color: "#0891B2", role: "Mobile Dev" },
+  { name: "Tanisha Sharma", initials: "TS", color: "#2563EB", role: "Team Member" },
+  { name: "Tanshri Zade", initials: "TZ", color: "#059669", role: "Team Member" },
 ];
 
 export const INITIAL_PROJECTS: ProjectItem[] = [
@@ -1204,207 +1202,7 @@ export const INITIAL_PROJECTS: ProjectItem[] = [
   },
 ];
 
-export const INITIAL_PLATFORM_TASKS: PlatformTask[] = [
-  {
-    id: "pt-1",
-    title: "API Integration Beta",
-    description: "Complete staging auth retry patch, load testing, and OpenAPI schema handover.",
-    projectId: "proj-core",
-    status: "In Progress",
-    priority: "High",
-    assignee: TEAM_MEMBERS[1],
-    assignees: [TEAM_MEMBERS[1], TEAM_MEMBERS[2], TEAM_MEMBERS[3], TEAM_MEMBERS[0]],
-    dueDate: "2027-01-03",
-    recurring: "Weekly",
-    subtasks: [
-      { id: "st-1", title: "Patch 504 auth gateway retry", completed: true },
-      { id: "st-2", title: "Run load test under 250ms p95", completed: false },
-      { id: "st-3", title: "Publish updated OpenAPI schema", completed: false },
-    ],
-    attachments: [
-      { id: "att-1", name: "openapi-auth-v2.yaml", size: "148 KB", type: "application/yaml", uploadedAt: "Today" },
-      { id: "att-2", name: "staging-latency-report.pdf", size: "1.2 MB", type: "application/pdf", uploadedAt: "Yesterday" },
-    ],
-    messages: [
-      {
-        id: "tcm-1",
-        author: "Sarah C.",
-        initials: "SC",
-        color: "#D97706",
-        time: "10:12 AM",
-        kind: "text",
-        text: "Auth gateway 504 retry patch is deployed on staging, noticing brief spikes during peak load.",
-        flagged: true,
-      },
-      {
-        id: "tcm-2",
-        author: "Rahul M.",
-        initials: "RM",
-        color: "#059669",
-        time: "10:15 AM",
-        kind: "text",
-        text: "Awesome! Upload the OpenAPI spec and I will run regression checks right after lunch.",
-      },
-      {
-        id: "tcm-3",
-        author: "Prajwal D.",
-        initials: "PD",
-        color: "#2383E2",
-        time: "10:18 AM",
-        kind: "voice",
-        text: "Let's notify the beta team on WhatsApp once load tests stay consistently under 250ms.",
-        duration: "0:24",
-      },
-    ],
-  },
-  {
-    id: "pt-2",
-    title: "WhatsApp Webhook Automation",
-    description: "Wire Meta Cloud API webhook template approval for task assignments and reminders.",
-    projectId: "proj-launch",
-    status: "To Do",
-    priority: "High",
-    assignee: TEAM_MEMBERS[1],
-    assignees: [TEAM_MEMBERS[1], TEAM_MEMBERS[2], TEAM_MEMBERS[4]],
-    dueDate: "2027-01-04",
-    recurring: "None",
-    subtasks: [
-      { id: "st-4", title: "Verify WhatsApp template approval", completed: false },
-      { id: "st-5", title: "Test status callback handler", completed: false },
-    ],
-    attachments: [],
-    messages: [
-      {
-        id: "tcm-4",
-        author: "Rahul M.",
-        initials: "RM",
-        color: "#059669",
-        time: "09:40 AM",
-        kind: "text",
-        text: "Waiting on production webhook token sign-off from Admin before flipping live.",
-        flagged: true,
-      },
-    ],
-  },
-  {
-    id: "pt-3",
-    title: "Design System Contrast Audit",
-    description: "Audit dark and light semantic pills, mobile drawer spacing, and bottom nav contrast.",
-    projectId: "proj-core",
-    status: "Done",
-    priority: "Medium",
-    assignee: TEAM_MEMBERS[0],
-    assignees: [TEAM_MEMBERS[0], TEAM_MEMBERS[1]],
-    dueDate: "2027-01-02",
-    recurring: "Monthly",
-    subtasks: [
-      { id: "st-6", title: "Fix Low priority pill in Light Mode", completed: true },
-      { id: "st-7", title: "Check mobile bottom navigation targets", completed: true },
-    ],
-    attachments: [
-      { id: "att-3", name: "contrast-checklist.md", size: "12 KB", type: "text/markdown", uploadedAt: "Yesterday" },
-    ],
-    messages: [
-      {
-        id: "tcm-5",
-        author: "Prajwal D.",
-        initials: "PD",
-        color: "#2383E2",
-        time: "Yesterday",
-        kind: "text",
-        text: "All light and dark mode contrast checks passed cleanly.",
-      },
-    ],
-  },
-  {
-    id: "pt-4",
-    title: "Weekly Sprint Retro Prep",
-    description: "Compile analytics snapshot, unresolved blockers, and velocity charts for team sync.",
-    projectId: "proj-launch",
-    status: "In Review",
-    priority: "Low",
-    assignee: TEAM_MEMBERS[1],
-    assignees: [TEAM_MEMBERS[1], TEAM_MEMBERS[0], TEAM_MEMBERS[3]],
-    dueDate: "2027-01-06",
-    recurring: "Weekly",
-    subtasks: [
-      { id: "st-8", title: "Export contribution heatmap snapshot", completed: true },
-      { id: "st-9", title: "Draft discussion agenda", completed: false },
-    ],
-    attachments: [],
-    messages: [],
-  },
-  {
-    id: "pt-5",
-    title: "Offline Queue & Conflict Sync",
-    description: "Queue offline task edits and flush cleanly once browser reconnects.",
-    projectId: "proj-mobile",
-    status: "In Progress",
-    priority: "High",
-    assignee: TEAM_MEMBERS[1],
-    assignees: [TEAM_MEMBERS[1], TEAM_MEMBERS[4], TEAM_MEMBERS[2]],
-    dueDate: "2027-01-05",
-    recurring: "None",
-    subtasks: [
-      { id: "st-10", title: "Test service worker fallback", completed: true },
-      { id: "st-11", title: "Handle retry backoff queue", completed: false },
-    ],
-    attachments: [],
-    messages: [],
-  },
-  {
-    id: "pt-6",
-    title: "Mobile Install Guide Page",
-    description: "Write crisp help doc for installing Nuvio PWA on Android Chrome and iOS Safari.",
-    projectId: "proj-mobile",
-    status: "To Do",
-    priority: "Low",
-    assignee: TEAM_MEMBERS[2],
-    assignees: [TEAM_MEMBERS[2], TEAM_MEMBERS[4]],
-    dueDate: "2027-01-09",
-    recurring: "None",
-    subtasks: [{ id: "st-12", title: "Capture iOS & Android screenshots", completed: false }],
-    attachments: [],
-    messages: [],
-  },
-  {
-    id: "pt-7",
-    title: "Staging Regression Checklist",
-    description: "Verify Kanban drag-and-drop, voice note playback, and admin audit console.",
-    projectId: "proj-core",
-    status: "To Do",
-    priority: "Medium",
-    assignee: TEAM_MEMBERS[3],
-    assignees: [TEAM_MEMBERS[3], TEAM_MEMBERS[0], TEAM_MEMBERS[1], TEAM_MEMBERS[2], TEAM_MEMBERS[4]],
-    dueDate: "2027-01-07",
-    recurring: "Weekly",
-    subtasks: [
-      { id: "st-13", title: "Test task drawer attachments", completed: false },
-      { id: "st-14", title: "Verify Free vs Premium gating", completed: false },
-    ],
-    attachments: [],
-    messages: [
-      {
-        id: "tcm-6",
-        author: "Priya S.",
-        initials: "PS",
-        color: "#9333EA",
-        time: "11:05 AM",
-        kind: "text",
-        text: "Hey everyone! All 5 of us are on regression testing today — share blockers right in this chat.",
-      },
-      {
-        id: "tcm-7",
-        author: "Alex K.",
-        initials: "AK",
-        color: "#0891B2",
-        time: "11:09 AM",
-        kind: "text",
-        text: "Android PWA drawer and bottom nav look smooth on Chrome 131!",
-      },
-    ],
-  },
-];
+export const INITIAL_PLATFORM_TASKS: PlatformTask[] = [];
 
 export const INITIAL_WHATSAPP_RULES: WhatsAppRules = {
   phone: "+91 98765 43210",
@@ -1413,22 +1211,7 @@ export const INITIAL_WHATSAPP_RULES: WhatsAppRules = {
   onStatusDone: false,
 };
 
-export const INITIAL_WHATSAPP_LOGS: WhatsAppLog[] = [
-  {
-    id: "wa-1",
-    recipient: "Sarah C.",
-    message: "Reminder: 'API Integration Beta' is due Jan 3. 2 subtasks remaining.",
-    trigger: "24h Deadline",
-    sentAt: "Today • 09:00 AM",
-  },
-  {
-    id: "wa-2",
-    recipient: "Rahul M.",
-    message: "Assigned: 'Mobile Install Guide Page' in PWA & Mobile Beta.",
-    trigger: "Task Assigned",
-    sentAt: "Yesterday • 04:12 PM",
-  },
-];
+export const INITIAL_WHATSAPP_LOGS: WhatsAppLog[] = [];
 
 export const INITIAL_WORKFLOWS: WorkflowRule[] = [
   {
@@ -1456,28 +1239,11 @@ export const INITIAL_WORKFLOWS: WorkflowRule[] = [
 
 export const INITIAL_NOTIFICATIONS: AppNotification[] = [
   {
-    id: "ntf-1",
-    title: "Flagged thread in API Integration Beta",
-    body: "Sarah C. reported staging spikes during peak auth load.",
-    time: "12m ago",
-    read: false,
-    targetView: "tasks",
-    targetTaskId: "pt-1",
-  },
-  {
-    id: "ntf-2",
-    title: "Token approval requested",
-    body: "Rahul M. asked for WhatsApp production webhook approval.",
-    time: "41m ago",
+    id: "ntf-welcome",
+    title: "Workspace ready",
+    body: "Assign a task from Admin & Ops to launch a shared group chat with your team.",
+    time: "Just now",
     read: false,
     targetView: "admin",
-  },
-  {
-    id: "ntf-3",
-    title: "Focus session logged (+25 XP)",
-    body: "Editor block drag & markdown polish completed.",
-    time: "2h ago",
-    read: true,
-    targetView: "timer",
   },
 ];

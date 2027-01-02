@@ -30,6 +30,7 @@ const STATUS_BADGE: Record<TaskStatus, string> = {
 };
 
 export function TasksHubView() {
+  const auth = useWorkspaceStore((s) => s.auth);
   const teamMembers = useWorkspaceStore((s) => s.teamMembers);
   const projects = useWorkspaceStore((s) => s.projects);
   const platformTasks = useWorkspaceStore((s) => s.platformTasks);
@@ -52,16 +53,25 @@ export function TasksHubView() {
   const [addingTask, setAddingTask] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newPriority, setNewPriority] = useState<PriorityLevel>("Medium");
-  const [newAssigneeNames, setNewAssigneeNames] = useState<string[]>([
-    "Prajwal D.",
-    "Sarah C.",
-  ]);
+  const isAdmin = auth.role === "admin";
+  const [newAssigneeNames, setNewAssigneeNames] = useState<string[]>(() =>
+    teamMembers.filter((m) => m.role !== "Admin").map((m) => m.name)
+  );
   const [newProjectId, setNewProjectId] = useState(projects[0]?.id ?? "proj-core");
 
+  const visibleTasks = useMemo(() => {
+    if (isAdmin) return platformTasks;
+    return platformTasks.filter((t) =>
+      (t.assignees?.length ? t.assignees : [t.assignee]).some(
+        (m) => m.name.trim().toLowerCase() === auth.user.name.trim().toLowerCase()
+      )
+    );
+  }, [platformTasks, isAdmin, auth.user.name]);
+
   const filtered = useMemo(() => {
-    if (selectedProjectId === "all") return platformTasks;
-    return platformTasks.filter((t) => t.projectId === selectedProjectId);
-  }, [platformTasks, selectedProjectId]);
+    if (selectedProjectId === "all") return visibleTasks;
+    return visibleTasks.filter((t) => t.projectId === selectedProjectId);
+  }, [visibleTasks, selectedProjectId]);
 
   function handleCreateProject(e: React.FormEvent) {
     e.preventDefault();
@@ -169,7 +179,7 @@ export function TasksHubView() {
                   : "border-white/[0.08] text-[#9B9A97] hover:bg-[#242424]"
               )}
             >
-              All ({platformTasks.length})
+              All ({visibleTasks.length})
             </button>
             {projects.map((p) => (
               <button
@@ -305,13 +315,15 @@ export function TasksHubView() {
               <X className="h-4 w-4" />
             </button>
             <div className="w-full flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-[#9B9A97]">
-              <span>Assign members (group chat):</span>
+              <span>Assign members (Admin is auto-included in group chat):</span>
               {teamMembers.map((m) => {
-                const on = newAssigneeNames.includes(m.name);
+                const isMemberAdmin = m.role === "Admin";
+                const on = isMemberAdmin || newAssigneeNames.includes(m.name);
                 return (
                   <button
                     key={m.name}
                     type="button"
+                    disabled={isMemberAdmin}
                     onClick={() =>
                       setNewAssigneeNames((prev) =>
                         on
@@ -322,13 +334,13 @@ export function TasksHubView() {
                       )
                     }
                     className={cn(
-                      "rounded-full border px-2 py-0.5 transition-colors",
+                      "rounded-full border px-2 py-0.5 transition-colors disabled:opacity-80",
                       on
                         ? "border-[#2383E2] bg-[#1D2D3E] text-[#EBEBEB]"
                         : "border-white/10 bg-[#191919] text-[#9B9A97]"
                     )}
                   >
-                    {m.name}
+                    {m.name} ({m.role})
                   </button>
                 );
               })}

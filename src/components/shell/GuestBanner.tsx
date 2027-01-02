@@ -9,14 +9,26 @@ export function GuestBanner() {
   const dismissGuestBanner = useWorkspaceStore((s) => s.dismissGuestBanner);
   const setBackupModalOpen = useWorkspaceStore((s) => s.setBackupModalOpen);
 
-  if (dismissed || supabaseStatus === "synced") return null;
+  if (dismissed || supabaseStatus === "synced" || supabaseStatus === "connecting") {
+    return null;
+  }
+
+  const isError = supabaseStatus === "error";
 
   return (
     <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] bg-[#1D2D3E] px-3 py-1.5 text-[11.5px] text-[#7FB8E6] sm:px-4">
       <div className="flex min-w-0 items-center gap-2">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
         <span className="truncate">
-          <strong className="font-semibold">Guest mode</strong> — your data is stored locally on this device.
+          {isError ? (
+            <>
+              <strong className="font-semibold">Cloud sync issue</strong> — check Supabase env vars; changes are saved locally.
+            </>
+          ) : (
+            <>
+              <strong className="font-semibold">Guest mode</strong> — your data is stored locally on this device.
+            </>
+          )}
         </span>
       </div>
 
