@@ -91,6 +91,9 @@ export function WorkspaceShell() {
   const notetakerSteps = useWorkspaceStore((s) => s.notetakerSteps);
   const libraryItems = useWorkspaceStore((s) => s.libraryItems);
   const calendarEvents = useWorkspaceStore((s) => s.calendarEvents);
+  const meetingActions = useWorkspaceStore((s) => s.meetingActions);
+  const discussionNotes = useWorkspaceStore((s) => s.discussionNotes);
+  const transcript = useWorkspaceStore((s) => s.transcript);
   const supabaseStatus = useWorkspaceStore((s) => s.supabaseStatus);
 
   useEffect(() => {
@@ -112,6 +115,9 @@ export function WorkspaceShell() {
     notetakerSteps,
     libraryItems,
     calendarEvents,
+    meetingActions,
+    discussionNotes,
+    transcript,
     pushWorkspaceDocsToSupabase,
   ]);
 

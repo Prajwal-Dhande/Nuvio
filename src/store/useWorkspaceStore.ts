@@ -107,6 +107,14 @@ const LEGACY_DUMMY_MEMBER_NAMES = new Set([
   "Priya S.",
   "Alex K.",
 ]);
+const LEGACY_MEETING_ACTION_IDS = new Set(["ma-1", "ma-2", "ma-3", "ma-4", "ma-5"]);
+const LEGACY_TRANSCRIPT_IDS = new Set(["tr-1", "tr-2", "tr-3", "tr-4", "tr-5", "tr-6"]);
+const LEGACY_DISCUSSION_NOTES = new Set([
+  "Alex reviewed sprint goals and timeline for the Meetings Hub release.",
+  "Priya confirmed WebRTC audio stream separation is stable with <1% packet loss.",
+  "Dan presented initial feedback from early internal user testing.",
+  "Sarah requested final staging build by tomorrow morning to kick off regression runs.",
+]);
 
 function sameMemberName(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -353,7 +361,11 @@ interface WorkspaceState {
   // Meetings
   toggleMeetingAction: (id: string) => void;
   addMeetingAction: (text: string, owner?: string, team?: MeetingActionItem["team"]) => void;
+  deleteMeetingAction: (id: string) => void;
   addDiscussionNote: (text: string) => void;
+  deleteDiscussionNote: (index: number) => void;
+  addTranscriptEntry: (entry: Omit<TranscriptEntry, "id">) => void;
+  clearTranscript: () => void;
   toggleMeetingsFavorite: () => void;
 }
 
@@ -544,6 +556,21 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           }
           if (snap.workspaceDocs) {
             Object.assign(patch, snap.workspaceDocs);
+            if (Array.isArray(patch.meetingActions)) {
+              patch.meetingActions = patch.meetingActions.filter(
+                (a) => !LEGACY_MEETING_ACTION_IDS.has(a.id)
+              );
+            }
+            if (Array.isArray(patch.transcript)) {
+              patch.transcript = patch.transcript.filter(
+                (t) => !LEGACY_TRANSCRIPT_IDS.has(t.id)
+              );
+            }
+            if (Array.isArray(patch.discussionNotes)) {
+              patch.discussionNotes = patch.discussionNotes.filter(
+                (n) => !LEGACY_DISCUSSION_NOTES.has(n)
+              );
+            }
           }
           if (snap.personalDocs) {
             Object.assign(patch, snap.personalDocs);
@@ -572,6 +599,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           shareToWeb: s.shareToWeb,
           meetingActions: s.meetingActions,
           discussionNotes: s.discussionNotes,
+          transcript: s.transcript,
           whatsappRules: s.whatsappRules,
           whatsappLogs: s.whatsappLogs,
           workflows: s.workflows,
@@ -1768,9 +1796,10 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           ),
         })),
 
-      addMeetingAction: (text, owner = "Prajwal D.", team = "Product") => {
+      addMeetingAction: (text, owner, team = "Product") => {
         const clean = text.trim();
         if (!clean) return;
+        const resolvedOwner = owner || get().auth.user.name;
         set((s) => ({
           meetingActions: [
             ...s.meetingActions,
@@ -1778,18 +1807,35 @@ export const useWorkspaceStore = create<WorkspaceState>()(
               id: generateId("ma"),
               text: clean,
               completed: false,
-              owner,
+              owner: resolvedOwner,
               team,
             },
           ],
         }));
       },
 
+      deleteMeetingAction: (id) =>
+        set((s) => ({
+          meetingActions: s.meetingActions.filter((a) => a.id !== id),
+        })),
+
       addDiscussionNote: (text) => {
         const clean = text.trim();
         if (!clean) return;
         set((s) => ({ discussionNotes: [...s.discussionNotes, clean] }));
       },
+
+      deleteDiscussionNote: (index) =>
+        set((s) => ({
+          discussionNotes: s.discussionNotes.filter((_, i) => i !== index),
+        })),
+
+      addTranscriptEntry: (entry) =>
+        set((s) => ({
+          transcript: [...s.transcript, { ...entry, id: generateId("tr") }],
+        })),
+
+      clearTranscript: () => set({ transcript: [] }),
 
       toggleMeetingsFavorite: () =>
         set((s) => ({ meetingsFavorite: !s.meetingsFavorite })),
@@ -1859,6 +1905,23 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         } else {
           merged.calendarEvents = [];
         }
+        // Strip legacy dummy meeting action items, notes, and transcript entries
+        if (Array.isArray(merged.meetingActions)) {
+          merged.meetingActions = merged.meetingActions.filter(
+            (a) => !LEGACY_MEETING_ACTION_IDS.has(a.id)
+          );
+        }
+        if (Array.isArray(merged.transcript)) {
+          merged.transcript = merged.transcript.filter(
+            (t) => !LEGACY_TRANSCRIPT_IDS.has(t.id)
+          );
+        }
+        if (Array.isArray(merged.discussionNotes)) {
+          merged.discussionNotes = merged.discussionNotes.filter(
+            (n) => !LEGACY_DISCUSSION_NOTES.has(n)
+          );
+        }
+
         if (
           merged.selectedEventId &&
           !merged.calendarEvents.some((ev) => ev.id === merged.selectedEventId)

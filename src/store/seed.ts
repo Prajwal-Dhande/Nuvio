@@ -780,101 +780,11 @@ export const INITIAL_SHARE_MEMBERS: ShareMember[] = [
   },
 ];
 
-export const INITIAL_MEETING_ACTIONS: MeetingActionItem[] = [
-  {
-    id: "ma-1",
-    text: "Finalize Notetaker audio transcription pipeline specs",
-    completed: true,
-    owner: "Priya S.",
-    team: "Engineering",
-  },
-  {
-    id: "ma-2",
-    text: "Approve mobile meeting interface prototypes",
-    completed: true,
-    owner: "Dan K.",
-    team: "Design",
-  },
-  {
-    id: "ma-3",
-    text: "Review Q4 compliance & privacy guidelines",
-    completed: true,
-    owner: "Alex M.",
-    team: "Product",
-  },
-  {
-    id: "ma-4",
-    text: "Schedule follow-up with enterprise beta testers",
-    completed: false,
-    owner: "Liam W.",
-    team: "Marketing",
-  },
-  {
-    id: "ma-5",
-    text: "Run staging regression test on voice separation",
-    completed: false,
-    owner: "Sarah T.",
-    team: "QA",
-  },
-];
+export const INITIAL_MEETING_ACTIONS: MeetingActionItem[] = [];
 
-export const INITIAL_DISCUSSION_NOTES: string[] = [
-  "Alex reviewed sprint goals and timeline for the Meetings Hub release.",
-  "Priya confirmed WebRTC audio stream separation is stable with <1% packet loss.",
-  "Dan presented initial feedback from early internal user testing.",
-  "Sarah requested final staging build by tomorrow morning to kick off regression runs.",
-];
+export const INITIAL_DISCUSSION_NOTES: string[] = [];
 
-export const INITIAL_TRANSCRIPT: TranscriptEntry[] = [
-  {
-    id: "tr-1",
-    timestamp: "00:12:34",
-    speaker: "Alex M.",
-    role: "Product",
-    badgeColor: "blue",
-    text: "Thanks everyone for hopping on. Let's kick off with the Notetaker beta update. Priya, how are we looking on the transcription pipeline?",
-  },
-  {
-    id: "tr-2",
-    timestamp: "00:13:05",
-    speaker: "Priya S.",
-    role: "Engineering",
-    badgeColor: "emerald",
-    text: "The pipeline is fully integrated and tested for multi-speaker separation. We're getting sub-second latency on voice-to-text. Audio chunks are processing smoothly.",
-  },
-  {
-    id: "tr-3",
-    timestamp: "00:14:12",
-    speaker: "Dan K.",
-    role: "Design",
-    badgeColor: "amber",
-    text: "From the UX side, the meeting hub UI is ready for review. I've added split-pane transcription alongside action items so notes stay in sync.",
-  },
-  {
-    id: "tr-4",
-    timestamp: "00:14:48",
-    speaker: "Sarah T.",
-    role: "QA",
-    badgeColor: "coral",
-    text: "Testing looks solid on desktop. I'll need a final staging build by tomorrow to run the mobile integration tests.",
-  },
-  {
-    id: "tr-5",
-    timestamp: "00:15:20",
-    speaker: "Alex M.",
-    role: "Product",
-    badgeColor: "blue",
-    text: "Great. Let's make sure the action items are assigned right after this call.",
-  },
-  {
-    id: "tr-6",
-    timestamp: "00:16:04",
-    speaker: "Liam W.",
-    role: "Marketing",
-    badgeColor: "purple",
-    text: "Once QA clears the mobile build, I'll schedule follow-up walkthroughs with our five enterprise beta cohorts.",
-  },
-];
+export const INITIAL_TRANSCRIPT: TranscriptEntry[] = [];
 
 export const INITIAL_GOALS: GoalItem[] = [
   {

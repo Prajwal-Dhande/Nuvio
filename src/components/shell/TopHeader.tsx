@@ -98,7 +98,7 @@ export function TopHeader() {
   const editedText =
     activeView === "editor"
       ? activePage?.updatedAt ?? "Edited 2m ago"
-      : activeView === "shared" || activeView === "meetings"
+      : activeView === "shared"
       ? "Edited 2m ago"
       : null;
 
@@ -225,7 +225,7 @@ export function TopHeader() {
             <Mic className="h-3.5 w-3.5 text-[#529CCA]" />
             <span>Meetings</span>
             <span className="text-[#525252]">/</span>
-            <span className="text-[#EBEBEB] font-medium">Weekly Product Sync</span>
+            <span className="text-[#EBEBEB] font-medium">Live Notetaker</span>
             <span className="ml-1 hidden sm:flex items-center gap-1 text-[#9B9A97]">
               <Lock className="h-3 w-3" />
               Private
