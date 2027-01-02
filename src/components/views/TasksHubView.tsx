@@ -20,11 +20,20 @@ import { Avatar, AvatarGroup } from "@/components/ui/Avatar";
 import { PriorityPill } from "@/components/ui/PriorityPill";
 import { cn } from "@/lib/utils";
 
-const STATUS_COLS: TaskStatus[] = ["To Do", "In Progress", "In Review", "Done"];
+const STATUS_COLS: TaskStatus[] = [
+  "To Do",
+  "In Progress",
+  "Doubt",
+  "Stuck",
+  "In Review",
+  "Done",
+];
 
 const STATUS_BADGE: Record<TaskStatus, string> = {
   "To Do": "bg-[#2B2B2B] text-[#9B9A97]",
   "In Progress": "bg-[#1D2D3E] text-[#529CCA]",
+  Doubt: "bg-[#2D243B] text-[#A78BFA]",
+  Stuck: "bg-[#3D2222] text-[#E06C65]",
   "In Review": "bg-[#3B2E1E] text-[#D99B43]",
   Done: "bg-[#1C3829] text-[#4DAB78]",
 };
@@ -46,6 +55,7 @@ export function TasksHubView() {
 
   const [viewMode, setViewMode] = useState<"kanban" | "list" | "table" | "calendar">("kanban");
   const [selectedProjectId, setSelectedProjectId] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | TaskStatus>("all");
   const [draggedId, setDraggedId] = useState<string | null>(null);
 
   const [addingProject, setAddingProject] = useState(false);
@@ -70,10 +80,15 @@ export function TasksHubView() {
     );
   }, [platformTasks, isAdmin, auth.user.name]);
 
-  const filtered = useMemo(() => {
+  const projectScoped = useMemo(() => {
     if (selectedProjectId === "all") return visibleTasks;
     return visibleTasks.filter((t) => t.projectId === selectedProjectId);
   }, [visibleTasks, selectedProjectId]);
+
+  const filtered = useMemo(() => {
+    if (statusFilter === "all") return projectScoped;
+    return projectScoped.filter((t) => t.status === statusFilter);
+  }, [projectScoped, statusFilter]);
 
   function handleCreateProject(e: React.FormEvent) {
     e.preventDefault();
@@ -277,6 +292,43 @@ export function TasksHubView() {
           </div>
         </div>
 
+        {/* Status quick-filter pills */}
+        <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+          <button
+            type="button"
+            onClick={() => setStatusFilter("all")}
+            className={cn(
+              "rounded-full border px-2.5 py-1 font-medium transition-colors",
+              statusFilter === "all"
+                ? "border-[#2383E2] bg-[#1D2D3E] text-[#EBEBEB]"
+                : "border-white/[0.08] bg-[#202020] text-[#9B9A97] hover:text-[#EBEBEB]"
+            )}
+          >
+            All ({projectScoped.length})
+          </button>
+          {STATUS_COLS.map((st) => {
+            const count = projectScoped.filter((t) => t.status === st).length;
+            const active = statusFilter === st;
+            return (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium transition-colors",
+                  active
+                    ? "border-[#2383E2] ring-1 ring-[#2383E2]/40"
+                    : "border-transparent hover:border-white/15",
+                  STATUS_BADGE[st]
+                )}
+              >
+                <span>{st}</span>
+                <span className="opacity-80">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Inline task composer */}
         {addingTask && (
           <form
@@ -354,8 +406,8 @@ export function TasksHubView() {
 
         {/* KANBAN VIEW */}
         {viewMode === "kanban" && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {STATUS_COLS.map((col) => {
+          <div className="flex gap-3 overflow-x-auto pb-2 ws-scroll">
+            {(statusFilter === "all" ? STATUS_COLS : [statusFilter]).map((col) => {
               const items = filtered.filter((t) => t.status === col);
               return (
                 <div
@@ -367,7 +419,7 @@ export function TasksHubView() {
                       setDraggedId(null);
                     }
                   }}
-                  className="min-h-[200px] rounded-xl border border-white/[0.06] bg-[#1E1E1E]/80 p-2.5"
+                  className="min-h-[220px] min-w-[225px] flex-1 rounded-xl border border-white/[0.06] bg-[#1E1E1E]/80 p-2.5"
                 >
                   <div className="mb-2.5 flex items-center justify-between px-1">
                     <span
@@ -384,13 +436,12 @@ export function TasksHubView() {
                     {items.map((t) => {
                       const doneSubs = t.subtasks.filter((s) => s.completed).length;
                       return (
-                        <button
+                        <div
                           key={t.id}
-                          type="button"
                           draggable
                           onDragStart={() => setDraggedId(t.id)}
                           onClick={() => setActiveTaskId(t.id)}
-                          className="block w-full rounded-lg border border-white/[0.08] bg-[#242424] p-3 text-left transition-colors hover:bg-[#2A2A2A]"
+                          className="cursor-pointer rounded-lg border border-white/[0.08] bg-[#242424] p-3 text-left transition-colors hover:bg-[#2A2A2A]"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <p className="text-[12.5px] font-semibold leading-snug text-[#EBEBEB]">
@@ -406,7 +457,7 @@ export function TasksHubView() {
                                 .map((m) => ({
                                   initials: m.initials,
                                   color: m.color,
-                                  name: m.name,
+                                  name: `${m.name} (${m.role})`,
                                 }))}
                               extraCount={Math.max(
                                 0,
@@ -421,18 +472,44 @@ export function TasksHubView() {
                               </span>
                             )}
                           </div>
-                          <div className="mt-2 flex items-center justify-between border-t border-white/[0.05] pt-2 text-[10.5px] text-[#6E6E6E]">
-                            <span>
-                              Subtasks {doneSubs}/{t.subtasks.length}
-                            </span>
-                            <span className="flex items-center gap-2">
+                          <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/[0.05] pt-2 text-[10.5px]">
+                            <select
+                              aria-label={`Change status for ${t.title}`}
+                              value={t.status}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) => {
+                                e.stopPropagation();
+                                updatePlatformTask(t.id, {
+                                  status: e.target.value as TaskStatus,
+                                });
+                              }}
+                              className={cn(
+                                "rounded-full border border-transparent px-2 py-0.5 text-[10.5px] font-medium outline-none cursor-pointer",
+                                STATUS_BADGE[t.status]
+                              )}
+                            >
+                              {STATUS_COLS.map((st) => (
+                                <option
+                                  key={st}
+                                  value={st}
+                                  className="bg-[#242424] text-[#EBEBEB]"
+                                >
+                                  {st}
+                                </option>
+                              ))}
+                            </select>
+                            <span className="flex shrink-0 items-center gap-2 text-[#6E6E6E]">
+                              <span>
+                                {doneSubs}/{t.subtasks.length}
+                              </span>
                               {t.attachments.length > 0 && (
                                 <span className="inline-flex items-center gap-0.5">
                                   <Paperclip className="h-2.5 w-2.5" />
                                   {t.attachments.length}
                                 </span>
                               )}
-                              <span
+                              <button
+                                type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setActiveGroupChatTaskId(t.id);
@@ -443,10 +520,10 @@ export function TasksHubView() {
                               >
                                 <MessageSquare className="h-2.5 w-2.5" />
                                 {t.messages.length}
-                              </span>
+                              </button>
                             </span>
                           </div>
-                        </button>
+                        </div>
                       );
                     })}
                   </div>
@@ -484,14 +561,31 @@ export function TasksHubView() {
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <PriorityPill priority={t.priority} />
-                    <span
+                    <select
+                      aria-label={`Change status for ${t.title}`}
+                      value={t.status}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => {
+                        e.stopPropagation();
+                        updatePlatformTask(t.id, {
+                          status: e.target.value as TaskStatus,
+                        });
+                      }}
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-[10.5px] font-medium",
+                        "rounded-full border border-transparent px-2 py-0.5 text-[10.5px] font-medium outline-none cursor-pointer",
                         STATUS_BADGE[t.status]
                       )}
                     >
-                      {t.status}
-                    </span>
+                      {STATUS_COLS.map((st) => (
+                        <option
+                          key={st}
+                          value={st}
+                          className="bg-[#242424] text-[#EBEBEB]"
+                        >
+                          {st}
+                        </option>
+                      ))}
+                    </select>
                     <span className="text-[11px] text-[#9B9A97]">{t.dueDate}</span>
                   </div>
                 </button>
@@ -525,14 +619,31 @@ export function TasksHubView() {
                   >
                     <td className="py-2.5 px-3 font-medium text-[#EBEBEB]">{t.title}</td>
                     <td className="py-2.5 px-3">
-                      <span
+                      <select
+                        aria-label={`Change status for ${t.title}`}
+                        value={t.status}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          updatePlatformTask(t.id, {
+                            status: e.target.value as TaskStatus,
+                          });
+                        }}
                         className={cn(
-                          "rounded-full px-2 py-0.5 text-[10.5px] font-medium",
+                          "rounded-full border border-transparent px-2 py-0.5 text-[10.5px] font-medium outline-none cursor-pointer",
                           STATUS_BADGE[t.status]
                         )}
                       >
-                        {t.status}
-                      </span>
+                        {STATUS_COLS.map((st) => (
+                          <option
+                            key={st}
+                            value={st}
+                            className="bg-[#242424] text-[#EBEBEB]"
+                          >
+                            {st}
+                          </option>
+                        ))}
+                      </select>
                     </td>
                     <td className="py-2.5 px-3">
                       <PriorityPill priority={t.priority} />

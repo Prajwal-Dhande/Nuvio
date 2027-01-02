@@ -30,7 +30,7 @@ create table if not exists public.tasks (
   description text not null default '',
   project_id text references public.projects(id) on delete set null,
   status text not null default 'To Do'
-    check (status in ('To Do', 'In Progress', 'In Review', 'Done')),
+    check (status in ('To Do', 'In Progress', 'Doubt', 'Stuck', 'In Review', 'Done')),
   priority text not null default 'Medium'
     check (priority in ('High', 'Medium', 'Low')),
   assignee_name text not null default 'Prajwal D.',

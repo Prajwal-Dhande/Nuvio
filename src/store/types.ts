@@ -306,7 +306,13 @@ export interface AuthSession {
   email: string;
 }
 
-export type TaskStatus = "To Do" | "In Progress" | "In Review" | "Done";
+export type TaskStatus =
+  | "To Do"
+  | "In Progress"
+  | "Doubt"
+  | "Stuck"
+  | "In Review"
+  | "Done";
 export type RecurringCadence = "None" | "Daily" | "Weekly" | "Monthly";
 
 export interface TeamMember {

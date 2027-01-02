@@ -16,7 +16,25 @@ import {
 } from "lucide-react";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { INITIAL_HOME_EVENTS } from "@/store/seed";
-import { PriorityLevel } from "@/store/types";
+import { PriorityLevel, TaskStatus } from "@/store/types";
+
+const TASK_STATUS_OPTIONS: TaskStatus[] = [
+  "To Do",
+  "In Progress",
+  "Doubt",
+  "Stuck",
+  "In Review",
+  "Done",
+];
+
+const TASK_STATUS_STYLE: Record<TaskStatus, string> = {
+  "To Do": "bg-[#2B2B2B] text-[#9B9A97]",
+  "In Progress": "bg-[#1D2D3E] text-[#529CCA]",
+  Doubt: "bg-[#2D243B] text-[#A78BFA]",
+  Stuck: "bg-[#3D2222] text-[#E06C65]",
+  "In Review": "bg-[#3B2E1E] text-[#D99B43]",
+  Done: "bg-[#1C3829] text-[#4DAB78]",
+};
 import { cn, formatHeaderDate, getGreeting } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { PriorityPill } from "@/components/ui/PriorityPill";
@@ -256,6 +274,29 @@ export function HomeView() {
                         extraCount={Math.max(0, members.length - 4)}
                       />
                       <PriorityPill priority={isDone ? "Done" : task.priority} />
+                      <select
+                        aria-label={`Change status for ${task.title}`}
+                        value={task.status}
+                        onChange={(e) =>
+                          updatePlatformTask(task.id, {
+                            status: e.target.value as TaskStatus,
+                          })
+                        }
+                        className={cn(
+                          "h-6 rounded-full border border-transparent px-2 text-[10.5px] font-medium outline-none cursor-pointer",
+                          TASK_STATUS_STYLE[task.status]
+                        )}
+                      >
+                        {TASK_STATUS_OPTIONS.map((st) => (
+                          <option
+                            key={st}
+                            value={st}
+                            className="bg-[#242424] text-[#EBEBEB]"
+                          >
+                            {st}
+                          </option>
+                        ))}
+                      </select>
                       <button
                         type="button"
                         onClick={() => {

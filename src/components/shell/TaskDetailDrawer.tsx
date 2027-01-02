@@ -291,6 +291,8 @@ export function TaskDetailDrawer() {
                 >
                   <option value="To Do">To Do</option>
                   <option value="In Progress">In Progress</option>
+                  <option value="Doubt">Doubt</option>
+                  <option value="Stuck">Stuck</option>
                   <option value="In Review">In Review</option>
                   <option value="Done">Done</option>
                 </select>

@@ -18,7 +18,25 @@ import {
   X,
 } from "lucide-react";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
-import { PriorityLevel, TeamMember } from "@/store/types";
+import { PriorityLevel, TaskStatus, TeamMember } from "@/store/types";
+
+const TRACK_STATUSES: TaskStatus[] = [
+  "To Do",
+  "In Progress",
+  "Doubt",
+  "Stuck",
+  "In Review",
+  "Done",
+];
+
+const TRACK_BADGE: Record<TaskStatus, string> = {
+  "To Do": "bg-[#2B2B2B] text-[#9B9A97]",
+  "In Progress": "bg-[#1D2D3E] text-[#529CCA]",
+  Doubt: "bg-[#2D243B] text-[#A78BFA]",
+  Stuck: "bg-[#3D2222] text-[#E06C65]",
+  "In Review": "bg-[#3B2E1E] text-[#D99B43]",
+  Done: "bg-[#1C3829] text-[#4DAB78]",
+};
 import { Avatar, AvatarGroup } from "@/components/ui/Avatar";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +54,7 @@ export function AdminView() {
   const removeTeamMember = useWorkspaceStore((s) => s.removeTeamMember);
   const rebalanceWorkload = useWorkspaceStore((s) => s.rebalanceWorkload);
   const addPlatformTask = useWorkspaceStore((s) => s.addPlatformTask);
+  const updatePlatformTask = useWorkspaceStore((s) => s.updatePlatformTask);
   const setActiveTaskId = useWorkspaceStore((s) => s.setActiveTaskId);
   const setActiveGroupChatTaskId = useWorkspaceStore((s) => s.setActiveGroupChatTaskId);
   const setView = useWorkspaceStore((s) => s.setView);
@@ -66,6 +85,25 @@ export function AdminView() {
   const [wfTrigger, setWfTrigger] = useState("Status changes to In Review");
   const [wfAction, setWfAction] = useState("Notify Admin + Send WhatsApp");
   const [addingWf, setAddingWf] = useState(false);
+  const [trackFilter, setTrackFilter] = useState<"all" | TaskStatus>("all");
+
+  const statusCounts = useMemo(() => {
+    const map: Record<TaskStatus, number> = {
+      "To Do": 0,
+      "In Progress": 0,
+      Doubt: 0,
+      Stuck: 0,
+      "In Review": 0,
+      Done: 0,
+    };
+    for (const t of platformTasks) map[t.status] = (map[t.status] ?? 0) + 1;
+    return map;
+  }, [platformTasks]);
+
+  const trackedTasks = useMemo(() => {
+    if (trackFilter === "all") return platformTasks;
+    return platformTasks.filter((t) => t.status === trackFilter);
+  }, [platformTasks, trackFilter]);
 
   const isPrem = userPlan === "premium";
 
@@ -412,6 +450,187 @@ export function AdminView() {
             </div>
           </section>
         </div>
+
+        {/* Row 0.25: Admin Task Status Tracker (Track In Progress, Doubt, Stuck, Done) */}
+        <section className="rounded-xl border border-white/[0.08] bg-[#202020] p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-[14px] font-semibold text-[#EBEBEB]">
+                <AlertTriangle className="h-4 w-4 text-[#D99B43]" />
+                Task Status Tracker
+              </h2>
+              <p className="text-[11.5px] text-[#9B9A97]">
+                Track progress across every member task — spot Doubt &amp; Stuck items immediately.
+              </p>
+            </div>
+            {(statusCounts.Doubt > 0 || statusCounts.Stuck > 0) && (
+              <span className="rounded-full bg-[#3D2222] px-2.5 py-0.5 text-[11px] font-semibold text-[#E06C65]">
+                {statusCounts.Doubt + statusCounts.Stuck} need attention
+              </span>
+            )}
+          </div>
+
+          {/* Clickable KPI filter cards */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+            <button
+              type="button"
+              onClick={() => setTrackFilter("all")}
+              className={cn(
+                "rounded-lg border px-3 py-2 text-left transition-colors",
+                trackFilter === "all"
+                  ? "border-[#2383E2] bg-[#1D2D3E]"
+                  : "border-white/[0.06] bg-[#191919] hover:bg-[#262626]"
+              )}
+            >
+              <p className="text-[10.5px] font-medium text-[#9B9A97]">Total</p>
+              <p className="mt-0.5 text-[18px] font-bold text-[#EBEBEB]">
+                {platformTasks.length}
+              </p>
+            </button>
+            {TRACK_STATUSES.map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setTrackFilter(st)}
+                className={cn(
+                  "rounded-lg border px-3 py-2 text-left transition-colors",
+                  trackFilter === st
+                    ? "border-[#2383E2] ring-1 ring-[#2383E2]/40"
+                    : "border-white/[0.06] hover:border-white/15",
+                  TRACK_BADGE[st]
+                )}
+              >
+                <p className="truncate text-[10.5px] font-medium opacity-90">{st}</p>
+                <p className="mt-0.5 text-[18px] font-bold">{statusCounts[st]}</p>
+              </button>
+            ))}
+          </div>
+
+          {/* Live tracking table */}
+          {trackedTasks.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-white/[0.08] py-6 text-center text-[12px] text-[#6E6E6E]">
+              {platformTasks.length === 0
+                ? "No tasks assigned yet."
+                : `No tasks currently marked "${trackFilter}".`}
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border border-white/[0.06]">
+              <table className="w-full min-w-[700px] border-collapse text-left text-[12px]">
+                <thead className="border-b border-white/[0.08] bg-[#191919] text-[11px] font-medium text-[#9B9A97]">
+                  <tr>
+                    <th className="py-2 px-3">Task</th>
+                    <th className="py-2 px-3">Assigned Members</th>
+                    <th className="py-2 px-3">Status</th>
+                    <th className="py-2 px-3">Priority</th>
+                    <th className="py-2 px-3">Due</th>
+                    <th className="py-2 px-3">Subtasks</th>
+                    <th className="py-2 px-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.05] bg-[#191919]">
+                  {trackedTasks.map((t) => {
+                    const members = (t.assignees?.length ? t.assignees : [t.assignee]).filter(
+                      (m) => m.role !== "Admin"
+                    );
+                    const doneSubs = t.subtasks.filter((s) => s.completed).length;
+                    const proj = projects.find((p) => p.id === t.projectId);
+                    return (
+                      <tr
+                        key={t.id}
+                        className={cn(
+                          "transition-colors hover:bg-[#242424]",
+                          t.status === "Stuck" && "bg-[#3D2222]/40",
+                          t.status === "Doubt" && "bg-[#2D243B]"
+                        )}
+                      >
+                        <td className="py-2.5 px-3">
+                          <p className="font-semibold text-[#EBEBEB]">{t.title}</p>
+                          {proj && (
+                            <p className="text-[10.5px] text-[#6E6E6E]">{proj.name}</p>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <div className="flex items-center gap-2">
+                            <AvatarGroup
+                              size="xs"
+                              members={members.slice(0, 3).map((m) => ({
+                                initials: m.initials,
+                                color: m.color,
+                                name: `${m.name} (${m.role})`,
+                              }))}
+                              extraCount={Math.max(0, members.length - 3)}
+                            />
+                            <span className="truncate max-w-[140px] text-[11px] text-[#9B9A97]">
+                              {members.map((m) => m.name.split(" ")[0]).join(", ")}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <select
+                            aria-label={`Admin status for ${t.title}`}
+                            value={t.status}
+                            onChange={(e) =>
+                              updatePlatformTask(t.id, {
+                                status: e.target.value as TaskStatus,
+                              })
+                            }
+                            className={cn(
+                              "rounded-full border border-transparent px-2 py-0.5 text-[10.5px] font-medium outline-none cursor-pointer",
+                              TRACK_BADGE[t.status]
+                            )}
+                          >
+                            {TRACK_STATUSES.map((st) => (
+                              <option
+                                key={st}
+                                value={st}
+                                className="bg-[#242424] text-[#EBEBEB]"
+                              >
+                                {st}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="py-2.5 px-3 text-[11px] text-[#9B9A97]">
+                          {t.priority}
+                        </td>
+                        <td className="py-2.5 px-3 text-[11px] text-[#9B9A97]">
+                          {t.dueDate}
+                        </td>
+                        <td className="py-2.5 px-3 text-[11px] text-[#9B9A97]">
+                          {doneSubs}/{t.subtasks.length}
+                        </td>
+                        <td className="py-2.5 px-3 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveGroupChatTaskId(t.id);
+                                setView("group-chats");
+                              }}
+                              className="rounded-md border border-white/10 bg-[#242424] px-2 py-1 text-[10.5px] font-medium text-[#529CCA] hover:bg-[#2F2F2F]"
+                            >
+                              Chat ({t.messages.length})
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setView("tasks");
+                                setActiveTaskId(t.id);
+                              }}
+                              className="rounded-md border border-white/10 bg-[#242424] px-2 py-1 text-[10.5px] font-medium text-[#EBEBEB] hover:bg-[#2F2F2F]"
+                            >
+                              Open
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
         {/* Row 0.5: Team Members Management (Add / Remove Members) */}
         <section className="rounded-xl border border-white/[0.08] bg-[#202020] p-4 space-y-3.5">

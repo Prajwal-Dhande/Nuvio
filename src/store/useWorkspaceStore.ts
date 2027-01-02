@@ -826,15 +826,70 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
       updatePlatformTask: (id, patch) => {
         const prev = get().platformTasks.find((t) => t.id === id);
+        const actor = get().auth.user;
+        const statusChanged =
+          Boolean(prev) &&
+          Boolean(patch.status) &&
+          patch.status !== prev?.status;
+        const statusMsg: TaskChatMessage | null =
+          prev && statusChanged && patch.status
+            ? {
+                id: generateId("tcm"),
+                author: "Nuvio System",
+                initials: "NV",
+                color:
+                  patch.status === "Stuck"
+                    ? "#E06C65"
+                    : patch.status === "Doubt"
+                    ? "#A78BFA"
+                    : patch.status === "Done"
+                    ? "#4DAB78"
+                    : "#2383E2",
+                time: new Date().toLocaleTimeString("en-US", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }),
+                kind: "system",
+                text: `${actor.name} (${actor.role}) updated status: ${prev.status} → ${patch.status}.`,
+              }
+            : null;
+
         let updatedTask: PlatformTask | null = null;
         set((s) => ({
           platformTasks: s.platformTasks.map((t) => {
             if (t.id !== id) return t;
-            updatedTask = { ...t, ...patch };
+            updatedTask = {
+              ...t,
+              ...patch,
+              messages: statusMsg ? [...t.messages, statusMsg] : t.messages,
+            };
             return updatedTask;
           }),
         }));
-        if (updatedTask) syncUpsertTask(updatedTask);
+        if (updatedTask) {
+          if (statusMsg) {
+            syncUpsertTaskWithMessages(updatedTask, [statusMsg]);
+          } else {
+            syncUpsertTask(updatedTask);
+          }
+        }
+        if (prev && statusChanged && patch.status) {
+          if (patch.status === "Doubt" || patch.status === "Stuck") {
+            get().pushNotification({
+              title: `${patch.status}: ${prev.title}`,
+              body: `${actor.name} marked this task as ${patch.status}. Open group chat to help.`,
+              targetView: "group-chats",
+              targetTaskId: id,
+            });
+          } else if (patch.status === "Done") {
+            get().pushNotification({
+              title: `Completed: ${prev.title}`,
+              body: `${actor.name} marked this task as Done.`,
+              targetView: "admin",
+              targetTaskId: id,
+            });
+          }
+        }
         if (
           prev &&
           patch.status === "Done" &&
