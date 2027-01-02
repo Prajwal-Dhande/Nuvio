@@ -13,6 +13,7 @@ import {
   History,
   ListTodo,
   Plus,
+  Search,
   Target,
   Trash2,
   Users,
@@ -89,6 +90,10 @@ export function HomeView() {
   const firstName = auth.user.name.split(" ")[0] || auth.user.name;
 
   const [taskFilter, setTaskFilter] = useState<"all" | "today" | "upcoming">("all");
+  const [assignedFilter, setAssignedFilter] = useState<
+    "all" | "active" | "due-soon" | "doubt-stuck" | "done"
+  >("all");
+  const [assignedSearch, setAssignedSearch] = useState("");
   const [addingTask, setAddingTask] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskPriority, setNewTaskPriority] = useState<PriorityLevel>("Medium");
@@ -150,7 +155,50 @@ export function HomeView() {
   const completionPct =
     totalAssigned > 0 ? Math.round((doneAssignedCount / totalAssigned) * 100) : 0;
 
-  function scrollToAssignedTasks() {
+  const plus3 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3);
+  const plus3Iso = `${plus3.getFullYear()}-${String(plus3.getMonth() + 1).padStart(2, "0")}-${String(plus3.getDate()).padStart(2, "0")}`;
+  const dueSoonFilterCount = assignedTeamTasks.filter(
+    (t) => t.status !== "Done" && Boolean(t.dueDate) && t.dueDate <= plus3Iso
+  ).length;
+
+  const assignedQuery = assignedSearch.trim().toLowerCase();
+  const visibleAssignedTasks = assignedTeamTasks.filter((t) => {
+    if (assignedFilter === "active" && t.status === "Done") return false;
+    if (
+      assignedFilter === "due-soon" &&
+      !(t.status !== "Done" && Boolean(t.dueDate) && t.dueDate <= plus3Iso)
+    ) {
+      return false;
+    }
+    if (
+      assignedFilter === "doubt-stuck" &&
+      t.status !== "Doubt" &&
+      t.status !== "Stuck"
+    ) {
+      return false;
+    }
+    if (assignedFilter === "done" && t.status !== "Done") return false;
+
+    if (assignedQuery) {
+      const projName =
+        projects.find((p) => p.id === t.projectId)?.name.toLowerCase() ?? "";
+      const members = (t.assignees?.length ? t.assignees : [t.assignee])
+        .map((m) => m.name.toLowerCase())
+        .join(" ");
+      return (
+        t.title.toLowerCase().includes(assignedQuery) ||
+        projName.includes(assignedQuery) ||
+        members.includes(assignedQuery) ||
+        t.status.toLowerCase().includes(assignedQuery)
+      );
+    }
+    return true;
+  });
+
+  function jumpToFilter(
+    next: "all" | "active" | "due-soon" | "doubt-stuck" | "done"
+  ) {
+    setAssignedFilter(next);
     document
       .getElementById("assigned-tasks-section")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -272,8 +320,13 @@ export function HomeView() {
         >
           <button
             type="button"
-            onClick={scrollToAssignedTasks}
-            className="group rounded-xl border border-white/[0.08] bg-[#202020] p-3 text-left transition-colors hover:border-[#2383E2]/40 hover:bg-[#242424] sm:p-3.5"
+            onClick={() => jumpToFilter("active")}
+            className={cn(
+              "group rounded-xl border bg-[#202020] p-3 text-left transition-colors hover:border-[#2383E2]/40 hover:bg-[#242424] sm:p-3.5",
+              assignedFilter === "active"
+                ? "border-[#2383E2]/60"
+                : "border-white/[0.08]"
+            )}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-medium text-[#9B9A97]">
@@ -295,8 +348,13 @@ export function HomeView() {
 
           <button
             type="button"
-            onClick={scrollToAssignedTasks}
-            className="group rounded-xl border border-white/[0.08] bg-[#202020] p-3 text-left transition-colors hover:border-[#D99B43]/40 hover:bg-[#242424] sm:p-3.5"
+            onClick={() => jumpToFilter("due-soon")}
+            className={cn(
+              "group rounded-xl border bg-[#202020] p-3 text-left transition-colors hover:border-[#D99B43]/40 hover:bg-[#242424] sm:p-3.5",
+              assignedFilter === "due-soon"
+                ? "border-[#D99B43]/60"
+                : "border-white/[0.08]"
+            )}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-medium text-[#9B9A97]">
@@ -330,8 +388,13 @@ export function HomeView() {
 
           <button
             type="button"
-            onClick={scrollToAssignedTasks}
-            className="group rounded-xl border border-white/[0.08] bg-[#202020] p-3 text-left transition-colors hover:border-[#A78BFA]/40 hover:bg-[#242424] sm:p-3.5"
+            onClick={() => jumpToFilter("doubt-stuck")}
+            className={cn(
+              "group rounded-xl border bg-[#202020] p-3 text-left transition-colors hover:border-[#A78BFA]/40 hover:bg-[#242424] sm:p-3.5",
+              assignedFilter === "doubt-stuck"
+                ? "border-[#A78BFA]/60"
+                : "border-white/[0.08]"
+            )}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-medium text-[#9B9A97]">
@@ -363,8 +426,13 @@ export function HomeView() {
 
           <button
             type="button"
-            onClick={scrollToAssignedTasks}
-            className="group rounded-xl border border-white/[0.08] bg-[#202020] p-3 text-left transition-colors hover:border-[#4DAB78]/40 hover:bg-[#242424] sm:p-3.5"
+            onClick={() => jumpToFilter("done")}
+            className={cn(
+              "group rounded-xl border bg-[#202020] p-3 text-left transition-colors hover:border-[#4DAB78]/40 hover:bg-[#242424] sm:p-3.5",
+              assignedFilter === "done"
+                ? "border-[#4DAB78]/60"
+                : "border-white/[0.08]"
+            )}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-medium text-[#9B9A97]">
@@ -566,15 +634,84 @@ export function HomeView() {
             </button>
           </div>
 
+          {assignedTeamTasks.length > 0 && (
+            <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+                {(
+                  [
+                    { id: "all", label: "All", count: totalAssigned },
+                    { id: "active", label: "Active", count: openAssignedCount },
+                    { id: "due-soon", label: "Due Soon", count: dueSoonFilterCount },
+                    { id: "doubt-stuck", label: "Doubt / Stuck", count: doubtStuckCount },
+                    { id: "done", label: "Done", count: doneAssignedCount },
+                  ] as const
+                ).map((tab) => {
+                  const active = assignedFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setAssignedFilter(tab.id)}
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap",
+                        active
+                          ? "border-[#2383E2]/40 bg-[#1D2D3E] text-[#529CCA]"
+                          : "border-white/[0.08] bg-[#242424] text-[#9B9A97] hover:bg-[#2F2F2F] hover:text-[#EBEBEB]"
+                      )}
+                    >
+                      <span>{tab.label}</span>
+                      <span className="tabular-nums opacity-80">{tab.count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex h-8 w-full sm:w-[210px] shrink-0 items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#191919] px-2.5">
+                <Search className="h-3.5 w-3.5 shrink-0 text-[#6E6E6E]" />
+                <input
+                  type="text"
+                  value={assignedSearch}
+                  onChange={(e) => setAssignedSearch(e.target.value)}
+                  placeholder="Search assigned tasks..."
+                  className="w-full bg-transparent text-[12px] text-[#EBEBEB] placeholder:text-[#6E6E6E] outline-none"
+                />
+                {assignedSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setAssignedSearch("")}
+                    aria-label="Clear search"
+                    className="text-[#6E6E6E] hover:text-[#EBEBEB]"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {assignedTeamTasks.length === 0 ? (
             <div className="rounded-lg border border-dashed border-white/[0.08] py-6 text-center text-[12px] text-[#6E6E6E]">
               {isAdmin
                 ? "No team tasks assigned yet. Use Admin & Ops to assign a task and start a group chat."
                 : "No tasks assigned to you yet."}
             </div>
+          ) : visibleAssignedTasks.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-white/[0.08] py-6 text-center text-[12px] text-[#6E6E6E]">
+              <p>No tasks match the current filter or search.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setAssignedFilter("all");
+                  setAssignedSearch("");
+                }}
+                className="mt-2 rounded-md border border-white/10 bg-[#242424] px-2.5 py-1 text-[11px] font-medium text-[#529CCA] hover:bg-[#2F2F2F]"
+              >
+                Show all tasks
+              </button>
+            </div>
           ) : (
             <div className="divide-y divide-white/[0.05]">
-              {assignedTeamTasks.map((task) => {
+              {visibleAssignedTasks.map((task) => {
                 const members = task.assignees?.length ? task.assignees : [task.assignee];
                 const proj = projects.find((p) => p.id === task.projectId);
                 const isDone = task.status === "Done";
