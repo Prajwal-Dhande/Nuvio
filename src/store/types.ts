@@ -91,8 +91,9 @@ export interface HomeTask {
 export interface CalendarEvent {
   id: string;
   title: string;
-  dayIndex: number; // 0 = Mon 16, 1 = Tue 17, 2 = Wed 18, 3 = Thu 19, 4 = Fri 20
-  dateLabel: string; // e.g. "Wednesday, March 18"
+  date?: string; // Real ISO date "YYYY-MM-DD"
+  dayIndex: number; // 0 = Mon .. 6 = Sun
+  dateLabel: string; // e.g. "Saturday, January 2, 2027"
   startHour: number; // decimal e.g. 10, 11.5, 14, 16.5
   durationHours: number; // decimal e.g. 1, 1.5, 1, 0.75
   timeRange: string; // e.g. "10:00 AM – 11:30 AM"

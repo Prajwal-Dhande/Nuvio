@@ -15,7 +15,6 @@ import {
   X,
 } from "lucide-react";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
-import { INITIAL_HOME_EVENTS } from "@/store/seed";
 import { PriorityLevel, TaskStatus } from "@/store/types";
 
 const TASK_STATUS_OPTIONS: TaskStatus[] = [
@@ -90,6 +89,8 @@ export function HomeView() {
 
   const [addingEvent, setAddingEvent] = useState(false);
   const [newEventTitle, setNewEventTitle] = useState("");
+  const todayIso = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
+  const [newEventDate, setNewEventDate] = useState(todayIso);
   const [newEventHour, setNewEventHour] = useState("13");
 
   const now = new Date();
@@ -102,17 +103,35 @@ export function HomeView() {
     return true;
   });
 
-  // Merge seed home display bars with any newly created calendar events
-  const customHomeEvents = calendarEvents
-    .filter((e) => !e.id.startsWith("evt-cal-") && !e.id.startsWith("evt-home-"))
+  // Combine real calendar events + real assigned task deadlines sorted by date
+  const realEvents = calendarEvents
+    .filter((e) => Boolean(e.date))
     .map((e) => ({
+      kind: "event" as const,
       id: e.id,
-      timeRange: e.timeRange,
+      date: e.date ?? todayIso,
+      subtitle: `${formatShortDate(e.date ?? todayIso)} • ${e.timeRange}`,
       title: e.title,
       barColor: "bg-[#244E75]",
-      showMeta: false,
     }));
-  const homeEventList = [...INITIAL_HOME_EVENTS, ...customHomeEvents];
+  const realDeadlines = assignedTeamTasks
+    .filter((t) => t.status !== "Done" && Boolean(t.dueDate))
+    .map((t) => ({
+      kind: "task" as const,
+      id: t.id,
+      date: t.dueDate,
+      subtitle: `Due ${formatShortDate(t.dueDate)} • ${t.status}`,
+      title: t.title,
+      barColor:
+        t.status === "Stuck"
+          ? "bg-[#3D2222]"
+          : t.status === "Doubt"
+          ? "bg-[#2D243B]"
+          : "bg-[#1C3829]",
+    }));
+  const homeEventList = [...realEvents, ...realDeadlines]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 6);
 
   function submitTask(e: React.FormEvent) {
     e.preventDefault();
@@ -128,10 +147,10 @@ export function HomeView() {
     const hour = Number(newEventHour) || 13;
     addCalendarEvent({
       title: newEventTitle,
-      dayIndex: 2,
+      date: newEventDate || todayIso,
       startHour: hour,
       durationHours: 1,
-      location: "Zoom",
+      location: "Online / Meet",
       color: "blue",
       tag: "Meeting",
     });
@@ -273,7 +292,7 @@ export function HomeView() {
                         }))}
                         extraCount={Math.max(0, members.length - 4)}
                       />
-                      <PriorityPill priority={isDone ? "Done" : task.priority} />
+                      {!isDone && <PriorityPill priority={task.priority} />}
                       <select
                         aria-label={`Change status for ${task.title}`}
                         value={task.status}
@@ -345,13 +364,19 @@ export function HomeView() {
                   autoFocus
                   value={newEventTitle}
                   onChange={(e) => setNewEventTitle(e.target.value)}
-                  placeholder="Meeting title..."
-                  className="h-7 min-w-[140px] flex-1 rounded bg-[#191919] px-2 text-[12px] text-[#EBEBEB] placeholder:text-[#6E6E6E] outline-none"
+                  placeholder="Event title..."
+                  className="h-8 min-w-[140px] flex-1 rounded bg-[#191919] px-2 text-[12px] text-[#EBEBEB] placeholder:text-[#6E6E6E] outline-none"
+                />
+                <input
+                  type="date"
+                  value={newEventDate}
+                  onChange={(e) => setNewEventDate(e.target.value)}
+                  className="h-8 rounded bg-[#191919] px-2 text-[11.5px] text-[#EBEBEB] outline-none"
                 />
                 <select
                   value={newEventHour}
                   onChange={(e) => setNewEventHour(e.target.value)}
-                  className="h-7 rounded bg-[#191919] px-2 text-[11.5px] text-[#EBEBEB] outline-none"
+                  className="h-8 rounded bg-[#191919] px-2 text-[11.5px] text-[#EBEBEB] outline-none"
                 >
                   <option value="9">9:00 AM</option>
                   <option value="11">11:00 AM</option>
@@ -361,51 +386,54 @@ export function HomeView() {
                 </select>
                 <button
                   type="submit"
-                  className="h-7 rounded bg-[#2383E2] px-2.5 text-[11.5px] font-medium text-white hover:bg-[#1B72C7]"
+                  className="h-8 rounded bg-[#2383E2] px-2.5 text-[11.5px] font-medium text-white hover:bg-[#1B72C7]"
                 >
                   Save
                 </button>
               </form>
             )}
 
-            <div className="space-y-3">
-              {homeEventList.map((evt) => (
-                <button
-                  key={`${evt.id}-${evt.title}`}
-                  type="button"
-                  onClick={() => {
-                    setSelectedEventId(evt.id);
-                    setView("calendar");
-                  }}
-                  className="block w-full text-left group"
-                >
-                  <p className="mb-1 text-[10.5px] font-medium text-[#9B9A97]">
-                    {evt.timeRange}
-                  </p>
-                  <div
-                    className={cn(
-                      "flex h-9 items-center justify-between rounded-md px-3 text-[12.5px] font-medium text-[#EBEBEB] transition-opacity group-hover:opacity-90",
-                      evt.barColor
-                    )}
+            {homeEventList.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-white/[0.08] py-8 text-center text-[12px] text-[#6E6E6E]">
+                No upcoming events or deadlines yet. Click &ldquo;Add event&rdquo; or open Calendar.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {homeEventList.map((evt) => (
+                  <button
+                    key={`${evt.kind}-${evt.id}`}
+                    type="button"
+                    onClick={() => {
+                      if (evt.kind === "event") {
+                        setSelectedEventId(evt.id);
+                        setView("calendar");
+                      } else {
+                        setView("tasks");
+                        setActiveTaskId(evt.id);
+                      }
+                    }}
+                    className="block w-full text-left group"
                   >
-                    <span className="truncate">{evt.title}</span>
-                    {evt.showMeta && (
-                      <span className="flex shrink-0 items-center gap-2 ml-2">
-                        <Video className="h-3.5 w-3.5 text-white/75" />
-                        <div className="flex items-center -space-x-1.5">
-                          <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#D97706] text-[8.5px] font-semibold text-white ring-1 ring-white/25">
-                            SC
-                          </span>
-                          <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-[8.5px] font-semibold text-white ring-1 ring-white/25">
-                            AR
-                          </span>
-                        </div>
-                      </span>
-                    )}
-                  </div>
-                </button>
-              ))}
-            </div>
+                    <p className="mb-1 text-[10.5px] font-medium text-[#9B9A97] tabular-nums">
+                      {evt.subtitle}
+                    </p>
+                    <div
+                      className={cn(
+                        "flex h-9 items-center justify-between rounded-md px-3 text-[12.5px] font-medium text-[#EBEBEB] transition-opacity group-hover:opacity-90",
+                        evt.barColor
+                      )}
+                    >
+                      <span className="truncate">{evt.title}</span>
+                      {evt.kind === "event" ? (
+                        <Video className="ml-2 h-3.5 w-3.5 shrink-0 opacity-75" />
+                      ) : (
+                        <CheckSquare className="ml-2 h-3.5 w-3.5 shrink-0 opacity-75" />
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* My tasks widget */}

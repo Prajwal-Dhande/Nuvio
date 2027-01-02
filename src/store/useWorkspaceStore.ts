@@ -328,13 +328,17 @@ interface WorkspaceState {
   stepCalendarMonth: (delta: number) => void;
   addCalendarEvent: (input: {
     title: string;
-    dayIndex: number;
+    date?: string;
+    dayIndex?: number;
     startHour: number;
     durationHours: number;
     location: string;
     color: CalendarEvent["color"];
     tag: string;
+    meetingUrl?: string;
+    agenda?: string[];
   }) => string;
+  deleteCalendarEvent: (id: string) => void;
 
   // Shared collaboration
   toggleSharedMilestone: (id: string) => void;
@@ -432,9 +436,9 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       notetakerSteps: INITIAL_NOTETAKER_STEPS,
       homeTasks: INITIAL_HOME_TASKS,
       calendarEvents: INITIAL_CALENDAR_EVENTS,
-      selectedEventId: "evt-cal-3",
+      selectedEventId: "",
       calendarViewMode: "5day",
-      selectedCalendarDay: 18,
+      selectedCalendarDay: new Date().getDate(),
       calendarMonthOffset: 0,
 
       chatMessages: INITIAL_CHAT_MESSAGES,
@@ -1593,26 +1597,49 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         const id = generateId("evt");
         const start = formatHour(input.startHour);
         const end = formatHour(input.startHour + input.durationHours);
+        const now = new Date();
+        const fallbackIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        const isoDate =
+          input.date && /^\d{4}-\d{2}-\d{2}$/.test(input.date)
+            ? input.date
+            : fallbackIso;
+        const [y, m, d] = isoDate.split("-").map(Number);
+        const eventDate = new Date(y, m - 1, d);
+        const dayIdx = (eventDate.getDay() + 6) % 7; // Mon=0..Sun=6
+        const formattedDateLabel = eventDate.toLocaleDateString("en-US", {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        });
+        const actor = get().auth.user;
         const newEvent: CalendarEvent = {
           id,
-          title: input.title.trim() || "Untitled Meeting",
-          dayIndex: Math.min(4, Math.max(0, input.dayIndex)),
-          dateLabel: DAY_LABELS[Math.min(4, Math.max(0, input.dayIndex))],
+          title: input.title.trim() || "Untitled Event",
+          date: isoDate,
+          dayIndex: dayIdx,
+          dateLabel: formattedDateLabel,
           startHour: input.startHour,
           durationHours: input.durationHours,
           timeRange: `${start} – ${end}`,
-          location: input.location.trim() || "Room A / Zoom",
+          location: input.location.trim() || "Online / Zoom",
           color: input.color,
-          tag: input.tag.trim() || "Team Sync",
+          tag: input.tag.trim() || "Meeting",
           attendees: [
-            { name: "Prajwal Dhande", role: "Organizer", initials: "PD", color: "#2383E2" },
+            {
+              name: actor.name,
+              role: actor.role,
+              initials: actor.initials,
+              color: actor.color,
+            },
           ],
           extraAttendees: 0,
-          agenda: ["Agenda items added by organizer"],
-          linkedDocs: [
-            { title: "Product Roadmap Q1", icon: "doc", targetView: "editor", targetPageId: "page-roadmap" },
-          ],
-          meetingUrl: "meet.google.com/new-sync",
+          agenda:
+            input.agenda && input.agenda.length > 0
+              ? input.agenda
+              : ["Agenda items added by organizer"],
+          linkedDocs: [],
+          meetingUrl: (input.meetingUrl ?? "").trim(),
         };
         set((s) => ({
           calendarEvents: [...s.calendarEvents, newEvent],
@@ -1620,6 +1647,12 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         }));
         return id;
       },
+
+      deleteCalendarEvent: (id) =>
+        set((s) => ({
+          calendarEvents: s.calendarEvents.filter((e) => e.id !== id),
+          selectedEventId: s.selectedEventId === id ? "" : s.selectedEventId,
+        })),
 
       toggleSharedMilestone: (id) =>
         set((s) => ({
@@ -1816,6 +1849,21 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             });
         } else {
           merged.platformTasks = [];
+        }
+
+        // Strip legacy dummy March 2026 calendar events from old browser caches
+        if (Array.isArray(merged.calendarEvents)) {
+          merged.calendarEvents = merged.calendarEvents.filter(
+            (ev) => !ev.id.startsWith("evt-cal-") && !ev.id.startsWith("evt-home-")
+          );
+        } else {
+          merged.calendarEvents = [];
+        }
+        if (
+          merged.selectedEventId &&
+          !merged.calendarEvents.some((ev) => ev.id === merged.selectedEventId)
+        ) {
+          merged.selectedEventId = merged.calendarEvents[0]?.id ?? "";
         }
 
         if (
