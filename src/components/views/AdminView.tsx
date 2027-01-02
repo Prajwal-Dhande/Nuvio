@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   BellRing,
   CheckCircle2,
+  Download,
   Flag,
   Lock,
   MessageCircle,
@@ -349,6 +350,74 @@ export function AdminView() {
     );
   }
 
+  function handleExportCSV() {
+    if (trackedTasks.length === 0) return;
+
+    const escapeCell = (raw: string | number): string => {
+      const s = String(raw ?? "");
+      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+
+    const header = [
+      "Task Title",
+      "Project",
+      "Assigned Members",
+      "Status",
+      "Priority",
+      "Due Date",
+      "Overdue",
+      "Subtasks Completed",
+      "Subtasks Total",
+      "Progress %",
+      "Messages",
+      "Description",
+    ];
+
+    const rows = trackedTasks.map((t) => {
+      const projName = projects.find((p) => p.id === t.projectId)?.name ?? "";
+      const members = (t.assignees?.length ? t.assignees : [t.assignee])
+        .filter((m) => m.role !== "Admin")
+        .map((m) => `${m.name} (${m.role})`)
+        .join("; ");
+      const doneSubs = t.subtasks.filter((s) => s.completed).length;
+      const pct =
+        t.subtasks.length > 0
+          ? Math.round((doneSubs / t.subtasks.length) * 100)
+          : 0;
+      const overdue = isTaskOverdue(t.dueDate, t.status) ? "Yes" : "No";
+      return [
+        t.title,
+        projName,
+        members,
+        t.status,
+        t.priority,
+        formatShortDate(t.dueDate),
+        overdue,
+        doneSubs,
+        t.subtasks.length,
+        `${pct}%`,
+        t.messages.length,
+        t.description,
+      ]
+        .map(escapeCell)
+        .join(",");
+    });
+
+    const csv = [header.map(escapeCell).join(","), ...rows].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const stamp = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = `nuvio-task-report-${stamp}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    pushToast(`Exported ${trackedTasks.length} task(s) to CSV`);
+  }
+
   return (
     <div className="h-full overflow-y-auto ws-scroll px-4 sm:px-8 py-5 sm:py-6 pb-8">
       <div className="mx-auto max-w-[1140px] space-y-5 sm:space-y-6">
@@ -664,11 +733,23 @@ export function AdminView() {
                 Track progress across every member task — spot Doubt &amp; Stuck items immediately.
               </p>
             </div>
-            {(statusCounts.Doubt > 0 || statusCounts.Stuck > 0) && (
-              <span className="rounded-full bg-[#3D2222] px-2.5 py-0.5 text-[11px] font-semibold text-[#E06C65]">
-                {statusCounts.Doubt + statusCounts.Stuck} need attention
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {(statusCounts.Doubt > 0 || statusCounts.Stuck > 0) && (
+                <span className="rounded-full bg-[#3D2222] px-2.5 py-0.5 text-[11px] font-semibold text-[#E06C65]">
+                  {statusCounts.Doubt + statusCounts.Stuck} need attention
+                </span>
+              )}
+              <button
+                type="button"
+                disabled={trackedTasks.length === 0}
+                onClick={handleExportCSV}
+                title="Download filtered task status report as CSV"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/10 bg-[#242424] px-3 text-[11.5px] font-medium text-[#EBEBEB] hover:bg-[#2F2F2F] disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export CSV ({trackedTasks.length})
+              </button>
+            </div>
           </div>
 
           {/* Clickable KPI filter cards */}
