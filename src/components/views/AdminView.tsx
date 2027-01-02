@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   AlertTriangle,
+  BellRing,
   CheckCircle2,
   Flag,
   Lock,
@@ -57,6 +58,7 @@ export function AdminView() {
   const rebalanceWorkload = useWorkspaceStore((s) => s.rebalanceWorkload);
   const addPlatformTask = useWorkspaceStore((s) => s.addPlatformTask);
   const updatePlatformTask = useWorkspaceStore((s) => s.updatePlatformTask);
+  const addTaskChatMessage = useWorkspaceStore((s) => s.addTaskChatMessage);
   const setActiveTaskId = useWorkspaceStore((s) => s.setActiveTaskId);
   const setActiveGroupChatTaskId = useWorkspaceStore((s) => s.setActiveGroupChatTaskId);
   const setView = useWorkspaceStore((s) => s.setView);
@@ -851,14 +853,56 @@ export function AdminView() {
                           </div>
                         </td>
                         <td className="py-2.5 px-3 text-right">
-                          <div className="inline-flex items-center gap-1.5">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                            {(t.status === "Doubt" || t.status === "Stuck") && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  updatePlatformTask(t.id, { status: "In Progress" });
+                                  pushToast(`Resolved "${t.title}" → In Progress`);
+                                }}
+                                title="Mark resolved and move back to In Progress"
+                                className="inline-flex items-center gap-1 rounded-md bg-[#1C3829] px-2 py-1 text-[10.5px] font-medium text-[#4DAB78] hover:opacity-90 whitespace-nowrap"
+                              >
+                                <CheckCircle2 className="h-3 w-3" />
+                                Resolve
+                              </button>
+                            )}
+                            {(t.status === "Doubt" || t.status === "Stuck" || overdue) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const mentions = members
+                                    .map((m) => `@${m.name.split(" ")[0]}`)
+                                    .join(" ");
+                                  const reason =
+                                    t.status === "Doubt" || t.status === "Stuck"
+                                      ? `currently ${t.status}`
+                                      : `overdue since ${formatShortDate(t.dueDate)}`;
+                                  addTaskChatMessage(t.id, {
+                                    author: auth.user.name,
+                                    initials: auth.user.initials,
+                                    color: auth.user.color,
+                                    kind: "text",
+                                    isAdminPost: true,
+                                    text: `${mentions || "Team"} — Admin check-in: please share a quick update on "${t.title}" (${reason}).`,
+                                  });
+                                  pushToast(`Sent nudge in "${t.title}" group chat`);
+                                }}
+                                title="Post a quick reminder in the task's group chat"
+                                className="inline-flex items-center gap-1 rounded-md bg-[#3B2E1E] px-2 py-1 text-[10.5px] font-medium text-[#D99B43] hover:opacity-90 whitespace-nowrap"
+                              >
+                                <BellRing className="h-3 w-3" />
+                                Nudge
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
                                 setActiveGroupChatTaskId(t.id);
                                 setView("group-chats");
                               }}
-                              className="rounded-md border border-white/10 bg-[#242424] px-2 py-1 text-[10.5px] font-medium text-[#529CCA] hover:bg-[#2F2F2F]"
+                              className="rounded-md border border-white/10 bg-[#242424] px-2 py-1 text-[10.5px] font-medium text-[#529CCA] hover:bg-[#2F2F2F] whitespace-nowrap"
                             >
                               Chat ({t.messages.length})
                             </button>
@@ -868,7 +912,7 @@ export function AdminView() {
                                 setView("tasks");
                                 setActiveTaskId(t.id);
                               }}
-                              className="rounded-md border border-white/10 bg-[#242424] px-2 py-1 text-[10.5px] font-medium text-[#EBEBEB] hover:bg-[#2F2F2F]"
+                              className="rounded-md border border-white/10 bg-[#242424] px-2 py-1 text-[10.5px] font-medium text-[#EBEBEB] hover:bg-[#2F2F2F] whitespace-nowrap"
                             >
                               Open
                             </button>
