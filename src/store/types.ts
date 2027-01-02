@@ -147,9 +147,12 @@ export interface LibraryItem {
   ownerInitials: string;
   ownerName: string;
   ownerColor: string;
-  dueDate: string; // e.g. "Mar 15, 2026"
-  shortDue: string; // e.g. "Mar 15"
+  dueDate: string; // e.g. "Jan 12, 2027"
+  shortDue: string; // e.g. "Jan 12"
+  isoDueDate?: string; // e.g. "2027-01-12"
   tags: string[];
+  notes?: string;
+  link?: string;
   archived?: boolean;
 }
 

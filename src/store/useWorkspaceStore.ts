@@ -122,6 +122,45 @@ const LEGACY_HOME_TASK_IDS = new Set([
   "task-4",
   "task-5",
 ]);
+const LEGACY_CHAT_MSG_IDS = new Set(["msg-1", "msg-2"]);
+const LEGACY_LIBRARY_ITEM_IDS = new Set([
+  "lib-1",
+  "lib-2",
+  "lib-3",
+  "lib-4",
+  "lib-5",
+  "lib-6",
+  "lib-7",
+  "lib-8",
+  "lib-arch-1",
+  "lib-arch-2",
+]);
+
+function formatLibraryDates(isoDate?: string): {
+  isoDueDate: string;
+  dueDate: string;
+  shortDue: string;
+} {
+  const now = new Date();
+  const safeIso =
+    isoDate && /^\d{4}-\d{2}-\d{2}$/.test(isoDate)
+      ? isoDate
+      : toDateKey(now);
+  const [y, m, d] = safeIso.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return {
+    isoDueDate: safeIso,
+    dueDate: dt.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }),
+    shortDue: dt.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    }),
+  };
+}
 
 function sameMemberName(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -144,7 +183,11 @@ function stripAdminFromAssignees(
   }
   return unique;
 }
-import { buildWorkspaceAIReply } from "@/lib/aiResponder";
+import {
+  buildWorkspaceAIReply,
+  buildWorkspaceContextSummary,
+  WorkspaceAIContext,
+} from "@/lib/aiResponder";
 
 interface WorkspaceState {
   // Navigation & shell UI
@@ -198,6 +241,8 @@ interface WorkspaceState {
   // Chat
   chatMessages: ChatMessage[];
   chatSourceFilter: "All sources" | "Docs" | "Meetings" | "Tasks";
+  aiLoading: boolean;
+  aiProviderLabel: string | null;
 
   // Library
   libraryItems: LibraryItem[];
@@ -323,13 +368,42 @@ interface WorkspaceState {
   // Chat
   setChatSourceFilter: (filter: "All sources" | "Docs" | "Meetings" | "Tasks") => void;
   sendChatMessage: (prompt: string) => void;
+  clearChatMessages: () => void;
   toggleChatReaction: (msgId: string, reaction: "up" | "down") => void;
   regenerateLastReply: () => void;
 
   // Library
   setLibraryTab: (tab: LibraryViewTab) => void;
   addCustomLibraryView: (name: string) => void;
-  addLibraryItem: (name: string, status?: LibraryStatus, priority?: PriorityLevel) => void;
+  deleteCustomLibraryView: (name: string) => void;
+  addLibraryItem: (
+    nameOrInput:
+      | string
+      | {
+          name: string;
+          icon?: string;
+          status?: LibraryStatus;
+          priority?: PriorityLevel;
+          ownerName?: string;
+          isoDueDate?: string;
+          tags?: string[];
+          notes?: string;
+          link?: string;
+        },
+    status?: LibraryStatus,
+    priority?: PriorityLevel
+  ) => void;
+  updateLibraryItem: (
+    id: string,
+    patch: Partial<
+      Pick<
+        LibraryItem,
+        "name" | "icon" | "status" | "priority" | "tags" | "notes" | "link" | "isoDueDate"
+      >
+    > & { ownerName?: string }
+  ) => void;
+  deleteLibraryItem: (id: string) => void;
+  clearLibraryArchive: () => void;
   cycleLibraryStatus: (id: string) => void;
   setLibraryStatus: (id: string, status: LibraryStatus) => void;
   cycleLibraryPriority: (id: string) => void;
@@ -462,6 +536,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
       chatMessages: INITIAL_CHAT_MESSAGES,
       chatSourceFilter: "All sources",
+      aiLoading: false,
+      aiProviderLabel: null,
 
       libraryItems: [...INITIAL_LIBRARY_ITEMS, ...INITIAL_ARCHIVED_ITEMS],
       libraryTab: "table",
@@ -576,6 +652,16 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             if (Array.isArray(patch.discussionNotes)) {
               patch.discussionNotes = patch.discussionNotes.filter(
                 (n) => !LEGACY_DISCUSSION_NOTES.has(n)
+              );
+            }
+            if (Array.isArray(patch.chatMessages)) {
+              patch.chatMessages = patch.chatMessages.filter(
+                (m) => !LEGACY_CHAT_MSG_IDS.has(m.id)
+              );
+            }
+            if (Array.isArray(patch.libraryItems)) {
+              patch.libraryItems = patch.libraryItems.filter(
+                (i) => !LEGACY_LIBRARY_ITEM_IDS.has(i.id)
               );
             }
           }
@@ -1517,16 +1603,79 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           content: clean,
           createdAt: "Just now",
         };
-        const aiReply = buildWorkspaceAIReply(clean, {
+        const aiCtx: WorkspaceAIContext = {
           tasks: state.homeTasks,
+          platformTasks: state.platformTasks,
+          teamMembers: state.teamMembers,
+          projects: state.projects,
+          calendarEvents: state.calendarEvents,
           libraryItems: state.libraryItems,
           meetingActions: state.meetingActions,
+          discussionNotes: state.discussionNotes,
           transcript: state.transcript,
+          habits: state.habits,
+          habitLogs: state.habitLogs,
+          focusSessions: state.focusSessions,
+          pages: state.pages,
+          userName: state.auth.user.name,
+          userRole: state.auth.role,
           sourceFilter: state.chatSourceFilter,
-        });
+        };
+        const localReply = buildWorkspaceAIReply(clean, aiCtx);
         set((s) => ({
-          chatMessages: [...s.chatMessages, userMsg, aiReply],
+          chatMessages: [...s.chatMessages, userMsg, localReply],
+          aiLoading: true,
         }));
+
+        // Optional server LLM enhancement (uses Gemini/OpenAI if configured in env)
+        const contextSummary = buildWorkspaceContextSummary(aiCtx);
+        void fetch("/api/nuvio-ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prompt: clean,
+            sourceFilter: state.chatSourceFilter,
+            contextSummary,
+            userName: state.auth.user.name,
+            userRole: state.auth.role,
+          }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then(
+            (
+              data: {
+                mode?: "llm" | "local";
+                provider?: string;
+                text?: string;
+              } | null
+            ) => {
+              if (data?.mode === "llm" && data.text) {
+                const providerLabel =
+                  data.provider === "gemini"
+                    ? "Gemini Live"
+                    : data.provider === "openai"
+                    ? "OpenAI Live"
+                    : "LLM Live";
+                set((s) => ({
+                  aiLoading: false,
+                  aiProviderLabel: providerLabel,
+                  chatMessages: s.chatMessages.map((m) =>
+                    m.id === localReply.id
+                      ? { ...m, content: data.text!, sections: undefined }
+                      : m
+                  ),
+                }));
+              } else {
+                set({ aiLoading: false });
+              }
+            }
+          )
+          .catch(() => set({ aiLoading: false }));
+      },
+
+      clearChatMessages: () => {
+        set({ chatMessages: [], aiLoading: false });
+        get().pushToast("Started a fresh Nuvio AI chat");
       },
 
       toggleChatReaction: (msgId, reaction) =>
@@ -1542,13 +1691,25 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         const state = get();
         const lastUser = [...state.chatMessages].reverse().find((m) => m.role === "user");
         if (!lastUser) return;
-        const refreshed = buildWorkspaceAIReply(lastUser.content, {
+        const aiCtx: WorkspaceAIContext = {
           tasks: state.homeTasks,
+          platformTasks: state.platformTasks,
+          teamMembers: state.teamMembers,
+          projects: state.projects,
+          calendarEvents: state.calendarEvents,
           libraryItems: state.libraryItems,
           meetingActions: state.meetingActions,
+          discussionNotes: state.discussionNotes,
           transcript: state.transcript,
+          habits: state.habits,
+          habitLogs: state.habitLogs,
+          focusSessions: state.focusSessions,
+          pages: state.pages,
+          userName: state.auth.user.name,
+          userRole: state.auth.role,
           sourceFilter: state.chatSourceFilter,
-        });
+        };
+        const refreshed = buildWorkspaceAIReply(lastUser.content, aiCtx);
         set((s) => {
           const next = [...s.chatMessages];
           const lastIdx = next.length - 1;
@@ -1559,34 +1720,108 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           }
           return { chatMessages: next };
         });
-        get().pushToast("Response regenerated from current workspace state");
+        get().pushToast("Response regenerated from live workspace data");
       },
 
       setLibraryTab: (tab) => set({ libraryTab: tab }),
       addCustomLibraryView: (name) => {
         const clean = name.trim();
         if (!clean) return;
-        set((s) => ({ customLibraryViews: [...s.customLibraryViews, clean] }));
+        set((s) => {
+          if (s.customLibraryViews.some((v) => v.toLowerCase() === clean.toLowerCase())) {
+            return s;
+          }
+          return { customLibraryViews: [...s.customLibraryViews, clean] };
+        });
       },
 
-      addLibraryItem: (name, status = "In Progress", priority = "Medium") => {
-        const clean = name.trim();
+      deleteCustomLibraryView: (name) => {
+        set((s) => ({
+          customLibraryViews: s.customLibraryViews.filter((v) => v !== name),
+        }));
+      },
+
+      addLibraryItem: (nameOrInput, status = "In Progress", priority = "Medium") => {
+        const state = get();
+        const isObj = typeof nameOrInput === "object";
+        const clean = (isObj ? nameOrInput.name : nameOrInput).trim();
         if (!clean) return;
+
+        const chosenOwnerName = isObj ? nameOrInput.ownerName : undefined;
+        const owner =
+          state.teamMembers.find(
+            (m) => m.name.toLowerCase() === (chosenOwnerName ?? "").toLowerCase()
+          ) ?? state.auth.user;
+        const dates = formatLibraryDates(isObj ? nameOrInput.isoDueDate : undefined);
+        const tags =
+          isObj && nameOrInput.tags && nameOrInput.tags.length > 0
+            ? nameOrInput.tags.map((t) => t.trim()).filter(Boolean)
+            : ["Workspace"];
+
         const item: LibraryItem = {
           id: generateId("lib"),
           name: clean,
-          icon: "📄",
-          status,
-          priority,
-          ownerInitials: "PD",
-          ownerName: "Prajwal Dhande",
-          ownerColor: "#2383E2",
-          dueDate: "Apr 24, 2026",
-          shortDue: "Apr 24",
-          tags: ["Workspace"],
+          icon: (isObj && nameOrInput.icon) || "📄",
+          status: (isObj && nameOrInput.status) || status,
+          priority: (isObj && nameOrInput.priority) || priority,
+          ownerInitials: owner.initials,
+          ownerName: owner.name,
+          ownerColor: owner.color,
+          dueDate: dates.dueDate,
+          shortDue: dates.shortDue,
+          isoDueDate: dates.isoDueDate,
+          tags,
+          notes: isObj ? nameOrInput.notes?.trim() || undefined : undefined,
+          link: isObj ? nameOrInput.link?.trim() || undefined : undefined,
         };
         set((s) => ({ libraryItems: [item, ...s.libraryItems] }));
       },
+
+      updateLibraryItem: (id, patch) => {
+        const state = get();
+        set((s) => ({
+          libraryItems: s.libraryItems.map((item) => {
+            if (item.id !== id) return item;
+            const next: LibraryItem = { ...item };
+            if (patch.name !== undefined) next.name = patch.name.trim() || item.name;
+            if (patch.icon !== undefined) next.icon = patch.icon || "📄";
+            if (patch.status !== undefined) next.status = patch.status;
+            if (patch.priority !== undefined) next.priority = patch.priority;
+            if (patch.tags !== undefined) {
+              next.tags = patch.tags.map((t) => t.trim()).filter(Boolean);
+            }
+            if (patch.notes !== undefined) next.notes = patch.notes;
+            if (patch.link !== undefined) next.link = patch.link;
+            if (patch.isoDueDate !== undefined) {
+              const dates = formatLibraryDates(patch.isoDueDate);
+              next.isoDueDate = dates.isoDueDate;
+              next.dueDate = dates.dueDate;
+              next.shortDue = dates.shortDue;
+            }
+            if (patch.ownerName !== undefined) {
+              const owner = state.teamMembers.find(
+                (m) => m.name.toLowerCase() === patch.ownerName!.toLowerCase()
+              );
+              if (owner) {
+                next.ownerName = owner.name;
+                next.ownerInitials = owner.initials;
+                next.ownerColor = owner.color;
+              }
+            }
+            return next;
+          }),
+        }));
+      },
+
+      deleteLibraryItem: (id) =>
+        set((s) => ({
+          libraryItems: s.libraryItems.filter((item) => item.id !== id),
+        })),
+
+      clearLibraryArchive: () =>
+        set((s) => ({
+          libraryItems: s.libraryItems.filter((item) => !item.archived),
+        })),
 
       cycleLibraryStatus: (id) =>
         set((s) => ({
@@ -1937,6 +2172,17 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         if (Array.isArray(merged.homeTasks)) {
           merged.homeTasks = merged.homeTasks.filter(
             (t) => !LEGACY_HOME_TASK_IDS.has(t.id)
+          );
+        }
+        // Strip legacy dummy AI chat messages & Library records
+        if (Array.isArray(merged.chatMessages)) {
+          merged.chatMessages = merged.chatMessages.filter(
+            (m) => !LEGACY_CHAT_MSG_IDS.has(m.id)
+          );
+        }
+        if (Array.isArray(merged.libraryItems)) {
+          merged.libraryItems = merged.libraryItems.filter(
+            (i) => !LEGACY_LIBRARY_ITEM_IDS.has(i.id)
           );
         }
 

@@ -90,6 +90,8 @@ export function WorkspaceShell() {
   const notifications = useWorkspaceStore((s) => s.notifications);
   const notetakerSteps = useWorkspaceStore((s) => s.notetakerSteps);
   const libraryItems = useWorkspaceStore((s) => s.libraryItems);
+  const customLibraryViews = useWorkspaceStore((s) => s.customLibraryViews);
+  const chatMessages = useWorkspaceStore((s) => s.chatMessages);
   const calendarEvents = useWorkspaceStore((s) => s.calendarEvents);
   const meetingActions = useWorkspaceStore((s) => s.meetingActions);
   const discussionNotes = useWorkspaceStore((s) => s.discussionNotes);
@@ -114,6 +116,8 @@ export function WorkspaceShell() {
     notifications,
     notetakerSteps,
     libraryItems,
+    customLibraryViews,
+    chatMessages,
     calendarEvents,
     meetingActions,
     discussionNotes,
