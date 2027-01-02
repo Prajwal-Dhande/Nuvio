@@ -4,19 +4,16 @@ import { useEffect, useState } from "react";
 import {
   AlertCircle,
   BellRing,
-  BookOpen,
   Calendar,
   CheckCircle2,
   CheckSquare,
   Clock,
-  FileText,
-  History,
+  Compass,
   ListTodo,
   Plus,
   Search,
-  Target,
+  Timer,
   Trash2,
-  Users,
   Video,
   X,
 } from "lucide-react";
@@ -61,11 +58,11 @@ const CARD_ICON_COLOR: Record<"blue" | "amber" | "emerald" | "purple", string> =
 };
 
 export function HomeView() {
-  const recentlyVisited = useWorkspaceStore((s) => s.recentlyVisited);
   const auth = useWorkspaceStore((s) => s.auth);
   const teamMembers = useWorkspaceStore((s) => s.teamMembers);
   const platformTasks = useWorkspaceStore((s) => s.platformTasks);
   const projects = useWorkspaceStore((s) => s.projects);
+  const focusSessions = useWorkspaceStore((s) => s.focusSessions);
   const homeTasks = useWorkspaceStore((s) => s.homeTasks);
   const calendarEvents = useWorkspaceStore((s) => s.calendarEvents);
   const setView = useWorkspaceStore((s) => s.setView);
@@ -275,6 +272,70 @@ export function HomeView() {
   const homeEventList = [...realEvents, ...realDeadlines]
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 6);
+
+  const focusMinutesToday = focusSessions
+    .filter((s) => s.completedAt.startsWith("Today"))
+    .reduce((sum, s) => sum + (s.minutes || 0), 0);
+
+  const quickAccessCards: {
+    id: string;
+    title: string;
+    subtitle: string;
+    accent: "blue" | "amber" | "emerald" | "purple";
+    onClick: () => void;
+    icon: React.ReactNode;
+  }[] = [
+    {
+      id: "qa-tasks",
+      title: "My Tasks",
+      subtitle:
+        totalAssigned === 0
+          ? "No tasks assigned"
+          : openAssignedCount === 0
+          ? "All tasks completed"
+          : overdueAssignedCount > 0
+          ? `${openAssignedCount} open • ${overdueAssignedCount} overdue`
+          : `${openAssignedCount} open task${openAssignedCount === 1 ? "" : "s"}`,
+      accent: "blue",
+      onClick: () => setView("tasks"),
+      icon: <CheckSquare className="h-4 w-4" />,
+    },
+    {
+      id: "qa-chats",
+      title: "Group Chats",
+      subtitle:
+        totalAssigned === 0
+          ? "No chats yet"
+          : unreadAlerts.length > 0
+          ? `${unreadAlerts.length} unread • ${totalAssigned} chat${totalAssigned === 1 ? "" : "s"}`
+          : `${totalAssigned} active chat${totalAssigned === 1 ? "" : "s"}`,
+      accent: "amber",
+      onClick: () => setView("group-chats"),
+      icon: <MessageSquare className="h-4 w-4" />,
+    },
+    {
+      id: "qa-calendar",
+      title: "Calendar",
+      subtitle:
+        homeEventList.length > 0
+          ? `${homeEventList.length} upcoming • ${formatShortDate(homeEventList[0].date)}`
+          : "No upcoming events",
+      accent: "emerald",
+      onClick: () => setView("calendar"),
+      icon: <Calendar className="h-4 w-4" />,
+    },
+    {
+      id: "qa-timer",
+      title: "Focus Timer",
+      subtitle:
+        focusMinutesToday > 0
+          ? `${focusMinutesToday} min focused today`
+          : "Start a focus session",
+      accent: "purple",
+      onClick: () => setView("timer"),
+      icon: <Timer className="h-4 w-4" />,
+    },
+  ];
 
   function submitTask(e: React.FormEvent) {
     e.preventDefault();
@@ -570,34 +631,31 @@ export function HomeView() {
           </section>
         )}
 
-        {/* Recently visited */}
+        {/* Quick Access (replaces static dummy Recently visited cards) */}
         <section className="mt-7">
           <div className="mb-3 flex items-center gap-1.5 text-[12.5px] font-medium text-[#9B9A97]">
-            <History className="h-3.5 w-3.5" />
-            <span>Recently visited</span>
+            <Compass className="h-3.5 w-3.5" />
+            <span>Quick access</span>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {recentlyVisited.map((card) => (
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+            {quickAccessCards.map((card) => (
               <button
                 key={card.id}
                 type="button"
-                onClick={() => setView(card.targetView, card.targetPageId)}
+                onClick={card.onClick}
                 className="group overflow-hidden rounded-lg border border-white/[0.08] bg-[#242424] text-left transition-colors hover:bg-[#2A2A2A]"
               >
                 <div className={cn("h-2.5 w-full", ACCENT_TOP[card.accent])} />
-                <div className="p-3.5">
-                  <div className={cn("mb-3", CARD_ICON_COLOR[card.accent])}>
-                    {card.icon === "doc" && <FileText className="h-4 w-4" />}
-                    {card.icon === "wiki" && <BookOpen className="h-4 w-4" />}
-                    {card.icon === "users" && <Users className="h-4 w-4" />}
-                    {card.icon === "target" && <Target className="h-4 w-4" />}
+                <div className="p-3 sm:p-3.5">
+                  <div className={cn("mb-2.5", CARD_ICON_COLOR[card.accent])}>
+                    {card.icon}
                   </div>
                   <p className="text-[13px] font-semibold text-[#EBEBEB] truncate group-hover:text-white">
                     {card.title}
                   </p>
-                  <p className="mt-1 text-[11px] text-[#6E6E6E]">
-                    {card.updatedLabel}
+                  <p className="mt-1 text-[11px] text-[#6E6E6E] truncate">
+                    {card.subtitle}
                   </p>
                 </div>
               </button>
