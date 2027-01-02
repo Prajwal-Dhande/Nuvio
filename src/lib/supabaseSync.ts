@@ -77,6 +77,7 @@ export async function fetchSupabaseSnapshot(
       kind: row.kind,
       text: row.text,
       duration: row.duration ?? undefined,
+      audioUrl: row.audio_url ?? undefined,
       flagged: Boolean(row.flagged),
       reviewed: Boolean(row.reviewed),
       isAdminPost: Boolean(row.is_admin_post),
@@ -273,12 +274,58 @@ export function syncUpsertMessage(taskId: string, msg: TaskChatMessage) {
       kind: msg.kind,
       text: msg.text,
       duration: msg.duration ?? null,
+      audio_url: msg.audioUrl ?? null,
       flagged: Boolean(msg.flagged),
       reviewed: Boolean(msg.reviewed),
       is_admin_post: Boolean(msg.isAdminPost),
     })
     .then(({ error }) => {
       if (error) console.warn("Supabase upsert message error:", error.message);
+    });
+}
+
+const ATTACHMENTS_BUCKET = "nuvio-attachments";
+
+export async function uploadTaskFile(
+  taskId: string,
+  file: File | Blob,
+  fileName: string
+): Promise<{ publicUrl: string; storagePath: string } | null> {
+  if (!supabase) return null;
+  const safeName = fileName
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "attachment";
+  const storagePath = `${taskId}/${Date.now()}-${safeName}`;
+  const { error } = await supabase.storage
+    .from(ATTACHMENTS_BUCKET)
+    .upload(storagePath, file, {
+      upsert: true,
+      contentType: file.type || "application/octet-stream",
+    });
+
+  if (error) {
+    console.warn("Supabase storage upload error:", error.message);
+    return null;
+  }
+
+  const { data } = supabase.storage
+    .from(ATTACHMENTS_BUCKET)
+    .getPublicUrl(storagePath);
+
+  return {
+    publicUrl: data.publicUrl,
+    storagePath,
+  };
+}
+
+export function deleteTaskFile(storagePath?: string) {
+  if (!supabase || !storagePath) return;
+  supabase.storage
+    .from(ATTACHMENTS_BUCKET)
+    .remove([storagePath])
+    .then(({ error }) => {
+      if (error) console.warn("Supabase storage delete error:", error.message);
     });
 }
 

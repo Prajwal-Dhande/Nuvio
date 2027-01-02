@@ -283,6 +283,8 @@ export interface TaskAttachment {
   size: string;
   type: string;
   uploadedAt: string;
+  url?: string;
+  storagePath?: string;
 }
 
 export interface TaskChatMessage {

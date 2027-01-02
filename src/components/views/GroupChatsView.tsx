@@ -492,17 +492,21 @@ export function GroupChatsView() {
 
                         {m.kind === "voice" ? (
                           <div className="mt-2 space-y-1.5">
-                            <div className="flex items-center gap-2 rounded bg-[#191919]/80 px-2.5 py-1.5">
-                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2383E2] text-white">
-                                <Play className="h-2.5 w-2.5" />
-                              </span>
-                              <div className="h-1.5 flex-1 rounded-full bg-[#3A3A3A]">
-                                <div className="h-full w-1/2 rounded-full bg-[#2383E2]" />
+                            {m.audioUrl ? (
+                              <audio controls src={m.audioUrl} className="h-8 w-full min-w-[200px]" />
+                            ) : (
+                              <div className="flex items-center gap-2 rounded bg-[#191919]/80 px-2.5 py-1.5">
+                                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2383E2] text-white">
+                                  <Play className="h-2.5 w-2.5" />
+                                </span>
+                                <div className="h-1.5 flex-1 rounded-full bg-[#3A3A3A]">
+                                  <div className="h-full w-1/2 rounded-full bg-[#2383E2]" />
+                                </div>
+                                <span className="font-mono text-[10.5px] text-[#9B9A97]">
+                                  {m.duration ?? "0:20"}
+                                </span>
                               </div>
-                              <span className="font-mono text-[10.5px] text-[#9B9A97]">
-                                {m.duration ?? "0:20"}
-                              </span>
-                            </div>
+                            )}
                             <p className="text-[11px] text-[#9B9A97]">
                               Transcript: {m.text}
                             </p>

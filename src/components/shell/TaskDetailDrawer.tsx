@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import {
+  ExternalLink,
   Flag,
   Lock,
   MessageCircle,
@@ -17,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
+import { deleteTaskFile, uploadTaskFile } from "@/lib/supabaseSync";
 import {
   PriorityLevel,
   RecurringCadence,
@@ -59,6 +61,7 @@ export function TaskDetailDrawer() {
 
   const [newSubtask, setNewSubtask] = useState("");
   const [chatText, setChatText] = useState("");
+  const [uploadingFile, setUploadingFile] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recSeconds, setRecSeconds] = useState(0);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -82,15 +85,32 @@ export function TaskDetailDrawer() {
     setNewSubtask("");
   }
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !task) return;
-    addTaskAttachment(task.id, {
-      name: file.name,
-      size: formatFileSize(file.size),
-      type: file.type || "application/octet-stream",
-    });
     e.target.value = "";
+    if (file.size > 10 * 1024 * 1024) {
+      pushToast("File exceeds 10 MB upload limit");
+      return;
+    }
+    setUploadingFile(true);
+    try {
+      const uploaded = await uploadTaskFile(task.id, file, file.name);
+      addTaskAttachment(task.id, {
+        name: file.name,
+        size: formatFileSize(file.size),
+        type: file.type || "application/octet-stream",
+        url: uploaded?.publicUrl,
+        storagePath: uploaded?.storagePath,
+      });
+      pushToast(
+        uploaded
+          ? `Uploaded "${file.name}" to Supabase Storage`
+          : `Saved "${file.name}" locally (cloud upload unavailable)`
+      );
+    } finally {
+      setUploadingFile(false);
+    }
   }
 
   function handleSendChat(e: React.FormEvent) {
@@ -144,17 +164,21 @@ export function TaskDetailDrawer() {
       const mr = new MediaRecorder(stream);
       chunksRef.current = [];
       mr.ondataavailable = (ev) => chunksRef.current.push(ev.data);
-      mr.onstop = () => {
+      mr.onstop = async () => {
         const blob = new Blob(chunksRef.current, { type: "audio/webm" });
-        const url = URL.createObjectURL(blob);
+        const dur = `0:${String(Math.max(1, recSeconds)).padStart(2, "0")}`;
         stream.getTracks().forEach((tr) => tr.stop());
+        const uploaded = await uploadTaskFile(task.id, blob, "voice-note.webm");
+        const url = uploaded?.publicUrl ?? URL.createObjectURL(blob);
         addTaskChatMessage(task.id, {
           author: auth.user.name,
           initials: auth.user.initials,
           color: auth.user.color,
           kind: "voice",
-          text: "Recorded voice note (playable audio attached).",
-          duration: `0:${String(Math.max(1, recSeconds)).padStart(2, "0")}`,
+          text: uploaded
+            ? "Voice note uploaded to Supabase Storage (playable on all devices)."
+            : "Recorded voice note (playable audio attached locally).",
+          duration: dur,
           audioUrl: url,
           isAdminPost: auth.role === "admin",
         });
@@ -430,11 +454,12 @@ export function TaskDetailDrawer() {
               </h3>
               <button
                 type="button"
+                disabled={uploadingFile}
                 onClick={() => fileRef.current?.click()}
-                className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11.5px] font-medium text-[#529CCA] hover:bg-[#1D2D3E]"
+                className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11.5px] font-medium text-[#529CCA] hover:bg-[#1D2D3E] disabled:opacity-60"
               >
                 <Paperclip className="h-3 w-3" />
-                Attach file
+                {uploadingFile ? "Uploading..." : "Attach file"}
               </button>
               <input
                 ref={fileRef}
@@ -455,14 +480,29 @@ export function TaskDetailDrawer() {
                     key={att.id}
                     className="flex items-center justify-between gap-2 rounded-md border border-white/[0.06] bg-[#191919] px-2.5 py-2 text-[11.5px]"
                   >
-                    <span className="truncate font-medium text-[#EBEBEB]">
-                      📄 {att.name}
-                    </span>
+                    {att.url ? (
+                      <a
+                        href={att.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-w-0 items-center gap-1 truncate font-medium text-[#529CCA] hover:underline"
+                      >
+                        <span className="truncate">📄 {att.name}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                      </a>
+                    ) : (
+                      <span className="truncate font-medium text-[#EBEBEB]">
+                        📄 {att.name}
+                      </span>
+                    )}
                     <div className="flex shrink-0 items-center gap-2 text-[#6E6E6E]">
                       <span>{att.size}</span>
                       <button
                         type="button"
-                        onClick={() => removeTaskAttachment(task.id, att.id)}
+                        onClick={() => {
+                          deleteTaskFile(att.storagePath);
+                          removeTaskAttachment(task.id, att.id);
+                        }}
                         className="hover:text-[#E06C65]"
                         aria-label="Remove attachment"
                       >

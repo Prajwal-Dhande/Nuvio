@@ -60,6 +60,7 @@ create table if not exists public.task_messages (
     check (kind in ('text', 'voice', 'system')),
   text text not null,
   duration text,
+  audio_url text,
   flagged boolean not null default false,
   reviewed boolean not null default false,
   is_admin_post boolean not null default false,
@@ -150,3 +151,31 @@ begin
     alter publication supabase_realtime add table public.workspace_state_docs;
   end if;
 end $$;
+
+-- 6. Supabase Storage bucket for real task file & voice note uploads
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('nuvio-attachments', 'nuvio-attachments', true, 10485760)
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit;
+
+drop policy if exists "nuvio_attachments_select" on storage.objects;
+create policy "nuvio_attachments_select" on storage.objects
+  for select to anon, authenticated
+  using (bucket_id = 'nuvio-attachments');
+
+drop policy if exists "nuvio_attachments_insert" on storage.objects;
+create policy "nuvio_attachments_insert" on storage.objects
+  for insert to anon, authenticated
+  with check (bucket_id = 'nuvio-attachments');
+
+drop policy if exists "nuvio_attachments_update" on storage.objects;
+create policy "nuvio_attachments_update" on storage.objects
+  for update to anon, authenticated
+  using (bucket_id = 'nuvio-attachments')
+  with check (bucket_id = 'nuvio-attachments');
+
+drop policy if exists "nuvio_attachments_delete" on storage.objects;
+create policy "nuvio_attachments_delete" on storage.objects
+  for delete to anon, authenticated
+  using (bucket_id = 'nuvio-attachments');
