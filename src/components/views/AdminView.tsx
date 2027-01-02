@@ -47,13 +47,16 @@ export function AdminView() {
   const setUpgradeModalOpen = useWorkspaceStore((s) => s.setUpgradeModalOpen);
   const pushToast = useWorkspaceStore((s) => s.pushToast);
 
+  const assignableMembers = useMemo(
+    () => teamMembers.filter((m) => m.role !== "Admin"),
+    [teamMembers]
+  );
   const [assignTitle, setAssignTitle] = useState("");
   const [assignProjectId, setAssignProjectId] = useState(projects[0]?.id ?? "proj-core");
   const [assignPriority, setAssignPriority] = useState<PriorityLevel>("High");
   const [assignDue, setAssignDue] = useState("2027-01-08");
-  const [assignMemberNames, setAssignMemberNames] = useState<string[]>(() =>
-    teamMembers.filter((m) => m.role !== "Admin").map((m) => m.name)
-  );
+  const [assignMemberNames, setAssignMemberNames] = useState<string[]>([]);
+  const [assignError, setAssignError] = useState("");
 
   const [addingMember, setAddingMember] = useState(false);
   const [newMemberName, setNewMemberName] = useState("");
@@ -68,7 +71,7 @@ export function AdminView() {
 
   const workload = useMemo(() => {
     const open = platformTasks.filter((t) => t.status !== "Done");
-    return teamMembers.map((member) => {
+    return assignableMembers.map((member) => {
       const count = open.filter((t) =>
         (t.assignees?.length ? t.assignees : [t.assignee]).some(
           (a) => a.name.trim().toLowerCase() === member.name.trim().toLowerCase()
@@ -77,7 +80,7 @@ export function AdminView() {
       const pct = Math.min(100, Math.round((count / Math.max(1, open.length)) * 100));
       return { member, count, pct };
     });
-  }, [platformTasks, teamMembers]);
+  }, [platformTasks, assignableMembers]);
 
   const riskItems = useMemo(() => {
     const loadMap = new Map(workload.map((w) => [w.member.name, w.count]));
@@ -150,15 +153,12 @@ export function AdminView() {
     setAddingWf(false);
   }
 
-  const adminMember = teamMembers.find((m) => m.role === "Admin");
-  const selectedAssignMembers = teamMembers.filter(
-    (m) => m.role !== "Admin" && assignMemberNames.includes(m.name)
+  const selectedAssignMembers = assignableMembers.filter((m) =>
+    assignMemberNames.includes(m.name)
   );
-  const totalChatParticipants =
-    selectedAssignMembers.length + (adminMember ? 1 : 0);
 
   function toggleAssignMember(member: TeamMember) {
-    if (member.role === "Admin") return;
+    setAssignError("");
     setAssignMemberNames((prev) => {
       const exists = prev.includes(member.name);
       if (exists) {
@@ -174,6 +174,7 @@ export function AdminView() {
     const added = addTeamMember(newMemberName, newMemberRole);
     if (added) {
       setAssignMemberNames((prev) => [...prev, added.name]);
+      setAssignError("");
       setNewMemberName("");
       setNewMemberRole("Developer");
       setAddingMember(false);
@@ -183,22 +184,23 @@ export function AdminView() {
   function handleAdminAssignTask(e: React.FormEvent) {
     e.preventDefault();
     if (!assignTitle.trim()) return;
-    const finalList =
-      selectedAssignMembers.length > 0
-        ? selectedAssignMembers
-        : teamMembers.filter((m) => m.role !== "Admin");
+    if (selectedAssignMembers.length === 0) {
+      setAssignError("Select at least 1 team member to assign this task.");
+      return;
+    }
+    setAssignError("");
     const id = addPlatformTask({
       title: assignTitle.trim(),
       projectId: assignProjectId,
       priority: assignPriority,
       dueDate: assignDue,
-      assignees: finalList,
+      assignees: selectedAssignMembers,
       subtasks: ["Kickoff sync in group chat", "Final review before deadline"],
     });
     setAssignTitle("");
     setActiveGroupChatTaskId(id);
     pushToast(
-      `Assigned task & created group chat with ${totalChatParticipants} participant(s)`
+      `Assigned "${assignTitle.trim()}" to ${selectedAssignMembers.map((m) => m.name).join(", ")}`
     );
   }
 
@@ -286,7 +288,7 @@ export function AdminView() {
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <p className="text-[11px] font-medium text-[#9B9A97]">
-                  Assign members ({selectedAssignMembers.length} member(s) + Admin auto-included):
+                  Assign team members ({selectedAssignMembers.length} selected):
                 </p>
                 <button
                   type="button"
@@ -297,38 +299,47 @@ export function AdminView() {
                   Add member
                 </button>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {teamMembers.map((m) => {
-                  const isMemberAdmin = m.role === "Admin";
-                  const selected =
-                    isMemberAdmin || assignMemberNames.includes(m.name);
-                  return (
-                    <button
-                      key={m.name}
-                      type="button"
-                      disabled={isMemberAdmin}
-                      onClick={() => toggleAssignMember(m)}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors disabled:opacity-90",
-                        selected
-                          ? "border-[#2383E2] bg-[#1D2D3E] text-[#EBEBEB] font-medium"
-                          : "border-white/10 bg-[#191919] text-[#9B9A97] hover:text-[#EBEBEB]"
-                      )}
-                    >
-                      <Avatar initials={m.initials} color={m.color} size="xs" />
-                      <span>{m.name}</span>
-                      <span className="text-[10px] opacity-70">• {m.role}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              {assignableMembers.length === 0 ? (
+                <p className="rounded-md border border-dashed border-white/10 px-3 py-2 text-[11.5px] text-[#9B9A97]">
+                  No team members yet — click &ldquo;Add member&rdquo; above.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {assignableMembers.map((m) => {
+                    const selected = assignMemberNames.includes(m.name);
+                    return (
+                      <button
+                        key={m.name}
+                        type="button"
+                        onClick={() => toggleAssignMember(m)}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors",
+                          selected
+                            ? "border-[#2383E2] bg-[#1D2D3E] text-[#EBEBEB] font-medium"
+                            : "border-white/10 bg-[#191919] text-[#9B9A97] hover:text-[#EBEBEB]"
+                        )}
+                      >
+                        <Avatar initials={m.initials} color={m.color} size="xs" />
+                        <span>{m.name}</span>
+                        <span className="text-[10px] opacity-70">• {m.role}</span>
+                        <span className="text-[10px] opacity-80">
+                          {selected ? "✓" : "+"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {assignError && (
+                <p className="mt-1.5 text-[11.5px] text-[#E06C65]">{assignError}</p>
+              )}
             </div>
 
             <button
               type="submit"
               className="h-9 w-full rounded-md bg-[#2383E2] text-[12.5px] font-medium text-white hover:bg-[#1B72C7] transition-colors"
             >
-              Assign Task &amp; Create Group Chat ({totalChatParticipants || 1} participants)
+              Assign Task &amp; Create Group Chat ({selectedAssignMembers.length} member{selectedAssignMembers.length === 1 ? "" : "s"})
             </button>
           </form>
 

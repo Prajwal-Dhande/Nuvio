@@ -54,9 +54,11 @@ export function TasksHubView() {
   const [newTitle, setNewTitle] = useState("");
   const [newPriority, setNewPriority] = useState<PriorityLevel>("Medium");
   const isAdmin = auth.role === "admin";
-  const [newAssigneeNames, setNewAssigneeNames] = useState<string[]>(() =>
-    teamMembers.filter((m) => m.role !== "Admin").map((m) => m.name)
+  const assignableMembers = useMemo(
+    () => teamMembers.filter((m) => m.role !== "Admin"),
+    [teamMembers]
   );
+  const [newAssigneeNames, setNewAssigneeNames] = useState<string[]>([]);
   const [newProjectId, setNewProjectId] = useState(projects[0]?.id ?? "proj-core");
 
   const visibleTasks = useMemo(() => {
@@ -84,12 +86,20 @@ export function TasksHubView() {
   function handleCreateTask(e: React.FormEvent) {
     e.preventDefault();
     if (!newTitle.trim()) return;
-    const chosen = teamMembers.filter((m) => newAssigneeNames.includes(m.name));
+    const chosen = assignableMembers.filter((m) =>
+      newAssigneeNames.includes(m.name)
+    );
+    const finalAssignees =
+      chosen.length > 0 ? chosen : assignableMembers.slice(0, 1);
+    if (finalAssignees.length === 0) {
+      pushToast("Add at least 1 team member in Admin & Ops first");
+      return;
+    }
     addPlatformTask({
       title: newTitle,
       projectId: newProjectId,
       priority: newPriority,
-      assignees: chosen.length > 0 ? chosen : [teamMembers[0]],
+      assignees: finalAssignees,
       subtasks: ["Define acceptance criteria", "Peer review"],
     });
     setNewTitle("");
@@ -315,32 +325,26 @@ export function TasksHubView() {
               <X className="h-4 w-4" />
             </button>
             <div className="w-full flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-[#9B9A97]">
-              <span>Assign members (Admin is auto-included in group chat):</span>
-              {teamMembers.map((m) => {
-                const isMemberAdmin = m.role === "Admin";
-                const on = isMemberAdmin || newAssigneeNames.includes(m.name);
+              <span>Assign team members:</span>
+              {assignableMembers.map((m) => {
+                const on = newAssigneeNames.includes(m.name);
                 return (
                   <button
                     key={m.name}
                     type="button"
-                    disabled={isMemberAdmin}
                     onClick={() =>
                       setNewAssigneeNames((prev) =>
-                        on
-                          ? prev.length > 1
-                            ? prev.filter((x) => x !== m.name)
-                            : prev
-                          : [...prev, m.name]
+                        on ? prev.filter((x) => x !== m.name) : [...prev, m.name]
                       )
                     }
                     className={cn(
-                      "rounded-full border px-2 py-0.5 transition-colors disabled:opacity-80",
+                      "rounded-full border px-2 py-0.5 transition-colors",
                       on
                         ? "border-[#2383E2] bg-[#1D2D3E] text-[#EBEBEB]"
                         : "border-white/10 bg-[#191919] text-[#9B9A97]"
                     )}
                   >
-                    {m.name} ({m.role})
+                    {m.name} ({m.role}) {on ? "✓" : "+"}
                   </button>
                 );
               })}

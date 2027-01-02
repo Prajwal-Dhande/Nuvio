@@ -310,41 +310,40 @@ export function GroupChatsView() {
             {showMembers && (
               <div className="border-b border-white/[0.08] bg-[#202020] px-4 py-3">
                 <p className="mb-2 text-[11px] font-medium text-[#9B9A97]">
-                  Task group participants (Admin is always included):
+                  Assigned team members (Admin has oversight access without being assigned):
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {teamMembers.map((m) => {
-                    const checked = activeTask.assignees.some(
-                      (a) =>
-                        a.name.trim().toLowerCase() === m.name.trim().toLowerCase()
-                    );
-                    const isMemberAdmin = m.role === "Admin";
-                    return (
-                      <button
-                        key={m.name}
-                        type="button"
-                        disabled={!isAdmin && !checked}
-                        onClick={() => toggleTaskAssignee(activeTask.id, m)}
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors disabled:opacity-50",
-                          checked
-                            ? "border-[#2383E2] bg-[#1D2D3E] text-[#EBEBEB] font-medium"
-                            : "border-white/10 bg-[#191919] text-[#9B9A97] hover:text-[#EBEBEB]"
-                        )}
-                      >
-                        <Avatar initials={m.initials} color={m.color} size="xs" />
-                        <span>{m.name}</span>
-                        <span className="text-[10px] opacity-70">
-                          • {m.role}
-                        </span>
-                        {!isMemberAdmin && (
+                  {teamMembers
+                    .filter((m) => m.role !== "Admin")
+                    .map((m) => {
+                      const checked = activeTask.assignees.some(
+                        (a) =>
+                          a.name.trim().toLowerCase() === m.name.trim().toLowerCase()
+                      );
+                      return (
+                        <button
+                          key={m.name}
+                          type="button"
+                          disabled={!isAdmin && !checked}
+                          onClick={() => toggleTaskAssignee(activeTask.id, m)}
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors disabled:opacity-50",
+                            checked
+                              ? "border-[#2383E2] bg-[#1D2D3E] text-[#EBEBEB] font-medium"
+                              : "border-white/10 bg-[#191919] text-[#9B9A97] hover:text-[#EBEBEB]"
+                          )}
+                        >
+                          <Avatar initials={m.initials} color={m.color} size="xs" />
+                          <span>{m.name}</span>
+                          <span className="text-[10px] opacity-70">
+                            • {m.role}
+                          </span>
                           <span className="text-[10px] opacity-70">
                             {checked ? "✓" : "+"}
                           </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                        </button>
+                      );
+                    })}
                 </div>
               </div>
             )}

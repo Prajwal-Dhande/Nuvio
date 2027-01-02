@@ -86,6 +86,7 @@ import {
   syncUpsertMessage,
   syncUpsertProject,
   syncUpsertTask,
+  syncUpsertTaskWithMessages,
   syncWorkspaceDocsDebounced,
 } from "@/lib/supabaseSync";
 
@@ -111,16 +112,20 @@ function sameMemberName(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-function ensureAdminInAssignees(
+function stripAdminFromAssignees(
   list: TeamMember[],
   roster: TeamMember[]
 ): TeamMember[] {
-  const admin = roster.find((m) => m.role === "Admin") ?? TEAM_MEMBERS[0];
   const unique: TeamMember[] = [];
-  for (const m of [...list, admin]) {
+  for (const m of list) {
+    if (m.role === "Admin") continue;
     if (!unique.some((u) => sameMemberName(u.name, m.name))) {
       unique.push(m);
     }
+  }
+  if (unique.length === 0) {
+    const firstMember = roster.find((m) => m.role !== "Admin");
+    if (firstMember) unique.push(firstMember);
   }
   return unique;
 }
@@ -630,7 +635,10 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           return;
         }
         const remaining = state.teamMembers.filter((m) => m.name !== name);
-        const fallback = remaining[0] ?? TEAM_MEMBERS[0];
+        const fallback =
+          remaining.find((m) => m.role !== "Admin") ??
+          remaining[0] ??
+          TEAM_MEMBERS[0];
 
         const affectedTasks: { task: PlatformTask; msg: TaskChatMessage }[] = [];
         set((s) => ({
@@ -700,9 +708,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             : input.assignee
             ? [input.assignee]
             : [];
-        const list = ensureAdminInAssignees(requested, roster);
-        const primaryNonAdmin = list.find((m) => m.role !== "Admin");
-        const assignee = primaryNonAdmin ?? list[0];
+        const list = stripAdminFromAssignees(requested, roster);
+        const assignee = list[0] ?? roster.find((m) => m.role !== "Admin") ?? TEAM_MEMBERS[1] ?? TEAM_MEMBERS[0];
         const nowStr = new Date().toLocaleTimeString("en-US", {
           hour: "2-digit",
           minute: "2-digit",
@@ -732,7 +739,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
               color: "#2383E2",
               time: nowStr,
               kind: "system",
-              text: `Group chat created for ${list.length} participant(s): ${list.map((m) => `${m.name} (${m.role})`).join(", ")}.`,
+              text: `Group chat created for ${list.length} assigned member(s): ${list.map((m) => `${m.name} (${m.role})`).join(", ")}. Admin has oversight access.`,
             },
           ],
         };
@@ -740,10 +747,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           platformTasks: [newTask, ...s.platformTasks],
           activeGroupChatTaskId: id,
         }));
-        syncUpsertTask(newTask);
-        for (const msg of newTask.messages) {
-          syncUpsertMessage(newTask.id, msg);
-        }
+        syncUpsertTaskWithMessages(newTask, newTask.messages);
         get().pushNotification({
           title: `Task assigned: ${clean}`,
           body: `${list.length} member(s) assigned • Group chat ready`,
@@ -766,14 +770,16 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         set((s) => ({
           platformTasks: s.platformTasks.map((t) => {
             if (t.id !== taskId) return t;
-            const current = t.assignees?.length ? t.assignees : [t.assignee];
+            if (member.role === "Admin") {
+              get().pushToast("Admin oversees chats without being assigned to tasks");
+              return t;
+            }
+            const current = (t.assignees?.length ? t.assignees : [t.assignee]).filter(
+              (m) => m.role !== "Admin"
+            );
             const exists = current.some((m) => sameMemberName(m.name, member.name));
             let next: TeamMember[];
             if (exists) {
-              if (member.role === "Admin") {
-                get().pushToast("Admin stays in every task group chat");
-                return t;
-              }
               if (current.length <= 1) {
                 get().pushToast("At least 1 member must remain assigned");
                 return t;
@@ -791,12 +797,11 @@ export const useWorkspaceStore = create<WorkspaceState>()(
               kind: "system",
               text: exists
                 ? `${member.name} (${member.role}) was removed from this task group chat.`
-                : `${member.name} (${member.role}) was added to this task group chat (${next.length} participants).`,
+                : `${member.name} (${member.role}) was added to this task group chat (${next.length} assigned member(s)).`,
             };
-            const primaryNonAdmin = next.find((m) => m.role !== "Admin");
             updatedTask = {
               ...t,
-              assignee: primaryNonAdmin ?? next[0],
+              assignee: next[0],
               assignees: next,
               messages: [...t.messages, createdSys],
             };
@@ -999,7 +1004,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       },
 
       rebalanceWorkload: () => {
-        const roster = get().teamMembers;
+        const roster = get().teamMembers.filter((m) => m.role !== "Admin");
         const openTasks = get().platformTasks.filter((t) => t.status !== "Done");
         if (openTasks.length < 2 || roster.length < 2) return;
         let moved = 0;
@@ -1737,15 +1742,14 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                   ? [t.assignee]
                   : []
               ).filter((m) => !LEGACY_DUMMY_MEMBER_NAMES.has(m.name));
-              const withAdmin = ensureAdminInAssignees(
+              const nonAdminOnly = stripAdminFromAssignees(
                 cleanedAssignees,
                 merged.teamMembers
               );
-              const primaryNonAdmin = withAdmin.find((m) => m.role !== "Admin");
               return {
                 ...t,
-                assignee: primaryNonAdmin ?? withAdmin[0],
-                assignees: withAdmin,
+                assignee: nonAdminOnly[0] ?? t.assignee,
+                assignees: nonAdminOnly,
               };
             });
         } else {

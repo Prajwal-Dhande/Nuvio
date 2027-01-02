@@ -167,29 +167,43 @@ export function syncUpsertProject(project: ProjectItem) {
     });
 }
 
-export function syncUpsertTask(task: PlatformTask) {
+export async function syncUpsertTask(task: PlatformTask): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase.from("tasks").upsert({
+    id: task.id,
+    title: task.title,
+    description: task.description,
+    project_id: task.projectId,
+    status: task.status,
+    priority: task.priority,
+    assignee_name: task.assignee.name,
+    assignees: task.assignees,
+    due_date: task.dueDate,
+    recurring: task.recurring,
+    subtasks: task.subtasks,
+    attachments: task.attachments,
+    ai_summary: task.aiSummary ?? null,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) {
+    console.warn("Supabase upsert task error:", error.message);
+    return false;
+  }
+  return true;
+}
+
+export function syncUpsertTaskWithMessages(
+  task: PlatformTask,
+  messages: TaskChatMessage[]
+) {
   if (!supabase) return;
-  supabase
-    .from("tasks")
-    .upsert({
-      id: task.id,
-      title: task.title,
-      description: task.description,
-      project_id: task.projectId,
-      status: task.status,
-      priority: task.priority,
-      assignee_name: task.assignee.name,
-      assignees: task.assignees,
-      due_date: task.dueDate,
-      recurring: task.recurring,
-      subtasks: task.subtasks,
-      attachments: task.attachments,
-      ai_summary: task.aiSummary ?? null,
-      updated_at: new Date().toISOString(),
-    })
-    .then(({ error }) => {
-      if (error) console.warn("Supabase upsert task error:", error.message);
-    });
+  void (async () => {
+    const ok = await syncUpsertTask(task);
+    if (!ok) return;
+    for (const msg of messages) {
+      syncUpsertMessage(task.id, msg);
+    }
+  })();
 }
 
 export function syncDeleteTask(taskId: string) {

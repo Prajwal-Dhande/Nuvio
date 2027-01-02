@@ -249,31 +249,33 @@ export function TaskDetailDrawer() {
           <div className="space-y-3 rounded-lg border border-white/[0.08] bg-[#191919] p-3 text-[11.5px]">
             <div>
               <span className="mb-1.5 block text-[#6E6E6E]">
-                Assigned Team ({(task.assignees?.length ? task.assignees : [task.assignee]).length} members — share group chat)
+                Assigned Team ({(task.assignees?.length ? task.assignees : [task.assignee]).filter((a) => a.role !== "Admin").length} member(s) — share group chat; Admin can oversee)
               </span>
               <div className="flex flex-wrap gap-1.5">
-                {teamMembers.map((m) => {
-                  const assigned = (task.assignees?.length ? task.assignees : [task.assignee]).some(
-                    (a) => a.name === m.name
-                  );
-                  return (
-                    <button
-                      key={m.name}
-                      type="button"
-                      onClick={() => toggleTaskAssignee(task.id, m)}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition-colors",
-                        assigned
-                          ? "border-[#2383E2] bg-[#1D2D3E] text-[#EBEBEB] font-medium"
-                          : "border-white/10 bg-[#242424] text-[#9B9A97] hover:text-[#EBEBEB]"
-                      )}
-                    >
-                      <Avatar initials={m.initials} color={m.color} size="xs" />
-                      <span>{m.name}</span>
-                      <span className="text-[10px] opacity-70">• {m.role}</span>
-                    </button>
-                  );
-                })}
+                {teamMembers
+                  .filter((m) => m.role !== "Admin")
+                  .map((m) => {
+                    const assigned = (task.assignees?.length ? task.assignees : [task.assignee]).some(
+                      (a) => a.name.trim().toLowerCase() === m.name.trim().toLowerCase()
+                    );
+                    return (
+                      <button
+                        key={m.name}
+                        type="button"
+                        onClick={() => toggleTaskAssignee(task.id, m)}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition-colors",
+                          assigned
+                            ? "border-[#2383E2] bg-[#1D2D3E] text-[#EBEBEB] font-medium"
+                            : "border-white/10 bg-[#242424] text-[#9B9A97] hover:text-[#EBEBEB]"
+                        )}
+                      >
+                        <Avatar initials={m.initials} color={m.color} size="xs" />
+                        <span>{m.name}</span>
+                        <span className="text-[10px] opacity-70">• {m.role}</span>
+                      </button>
+                    );
+                  })}
               </div>
             </div>
 

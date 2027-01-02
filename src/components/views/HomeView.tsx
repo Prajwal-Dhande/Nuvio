@@ -181,7 +181,7 @@ export function HomeView() {
               </h2>
               <p className="mt-0.5 text-[11.5px] text-[#6E6E6E]">
                 {isAdmin
-                  ? "Every task you assign automatically opens a shared group chat with you and assigned members."
+                  ? "Track tasks assigned to your team members and open any group chat for Admin Oversight."
                   : "Tasks assigned by Admin appear here with their shared team group chat."}
               </p>
             </div>
