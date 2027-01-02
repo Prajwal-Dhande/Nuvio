@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Clock,
   Compass,
+  HelpCircle,
   ListTodo,
   Plus,
   Search,
@@ -894,6 +895,27 @@ export function HomeView() {
                           </option>
                         ))}
                       </select>
+                      {!isAdmin &&
+                        !isDone &&
+                        task.status !== "Doubt" &&
+                        task.status !== "Stuck" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              updatePlatformTask(task.id, { status: "Doubt" });
+                              setActiveGroupChatTaskId(task.id);
+                              setView("group-chats");
+                              pushToast(
+                                `Marked "${task.title}" as Doubt — explain your blocker in chat`
+                              );
+                            }}
+                            title="Mark task as Doubt and open group chat for Admin help"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#A78BFA]/30 bg-[#2D243B] px-2.5 py-1 text-[11px] font-medium text-[#A78BFA] hover:opacity-90"
+                          >
+                            <HelpCircle className="h-3 w-3" />
+                            Ask Help
+                          </button>
+                        )}
                       <button
                         type="button"
                         onClick={() => {
