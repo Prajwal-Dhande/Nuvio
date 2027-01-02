@@ -163,7 +163,8 @@ export function WorkspaceShell() {
         <TopHeader />
 
         <main className="relative flex-1 overflow-hidden bg-[#191919]">
-          {activeView === "home" && <HomeView />}
+          {activeView === "home" &&
+            (auth.role === "admin" ? <AdminView /> : <HomeView />)}
           {activeView === "editor" && <EditorView />}
           {activeView === "chat" && <ChatView />}
           {activeView === "library" && <LibraryView />}
@@ -180,7 +181,7 @@ export function WorkspaceShell() {
             (auth.role === "admin" ? (
               <AdminView />
             ) : (
-              <GroupChatsView />
+              <HomeView />
             ))}
         </main>
 

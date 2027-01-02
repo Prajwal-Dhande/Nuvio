@@ -120,15 +120,27 @@ export function TopHeader() {
 
         {activeView === "home" && (
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex items-center gap-1.5 text-[#EBEBEB] font-medium whitespace-nowrap">
-              <Home className="h-3.5 w-3.5 text-[#9B9A97]" />
-              Home
-            </span>
-            <span className="hidden sm:flex items-center gap-1 text-[#9B9A97]">
-              <Lock className="h-3 w-3" />
-              Private
-              <ChevronDown className="h-3 w-3" />
-            </span>
+            {auth.role === "admin" ? (
+              <span className="flex items-center gap-1.5 text-[#EBEBEB] font-medium whitespace-nowrap">
+                <Shield className="h-3.5 w-3.5 text-[#529CCA]" />
+                Home
+                <span className="hidden sm:inline text-[#6E6E6E] font-normal">
+                  • Admin &amp; Ops
+                </span>
+              </span>
+            ) : (
+              <>
+                <span className="flex items-center gap-1.5 text-[#EBEBEB] font-medium whitespace-nowrap">
+                  <Home className="h-3.5 w-3.5 text-[#9B9A97]" />
+                  Home
+                </span>
+                <span className="hidden sm:flex items-center gap-1 text-[#9B9A97]">
+                  <Lock className="h-3 w-3" />
+                  Private
+                  <ChevronDown className="h-3 w-3" />
+                </span>
+              </>
+            )}
           </div>
         )}
 

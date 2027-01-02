@@ -491,7 +491,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         set({
           isAuthenticated: true,
           auth: { role, user, email },
-          activeView: role === "admin" ? "admin" : "home",
+          activeView: "home",
         });
         get().pushToast(
           role === "admin"

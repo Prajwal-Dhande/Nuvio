@@ -156,13 +156,17 @@ export function Sidebar() {
             onClick={() => setView("home")}
             className={cn(
               "group flex h-8 cursor-pointer items-center justify-between rounded-md px-2 text-[13px] transition-colors",
-              activeView === "home"
+              activeView === "home" || (isAdmin && activeView === "admin")
                 ? "bg-[#2F2F2F] text-[#EBEBEB] font-medium"
                 : "hover:bg-[#2A2A2A] hover:text-[#EBEBEB]"
             )}
           >
             <span className="flex items-center gap-2">
-              <Home className="h-4 w-4" />
+              {isAdmin ? (
+                <Shield className="h-4 w-4 text-[#529CCA]" />
+              ) : (
+                <Home className="h-4 w-4" />
+              )}
               Home
             </span>
             <span className="flex items-center gap-1 opacity-70">
@@ -262,22 +266,6 @@ export function Sidebar() {
               {visibleChatCount}
             </span>
           </button>
-
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setView("admin")}
-              className={cn(
-                "flex h-8 w-full items-center gap-2 rounded-md px-2 text-[13px] transition-colors",
-                activeView === "admin"
-                  ? "bg-[#2F2F2F] text-[#EBEBEB] font-medium"
-                  : "hover:bg-[#2A2A2A] hover:text-[#EBEBEB]"
-              )}
-            >
-              <Shield className="h-4 w-4" />
-              Admin &amp; Ops
-            </button>
-          )}
         </nav>
 
         {/* Productivity Tracker (Habits, Analytics, Goals, Timer) */}
