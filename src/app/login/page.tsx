@@ -16,13 +16,12 @@ import {
 } from "lucide-react";
 import { NuvioLogo } from "@/components/ui/NuvioLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { Avatar } from "@/components/ui/Avatar";
 import { TEAM_MEMBERS } from "@/store/seed";
+import type { TeamMember } from "@/store/types";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import { cn } from "@/lib/utils";
 
-const REGULAR_MEMBERS = TEAM_MEMBERS.filter((m) => m.role !== "Admin");
 const ADMIN_USER = TEAM_MEMBERS[0];
 
 export default function LoginPage() {
@@ -36,22 +35,17 @@ export default function LoginPage() {
   const [mode, setMode] = useState<"member" | "admin">("member");
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
-  const [memberName, setMemberName] = useState(REGULAR_MEMBERS[0].name);
-  const [memberEmail, setMemberEmail] = useState("sarah@nuvio.app");
-  const [memberPassword, setMemberPassword] = useState("member123");
+  const [memberEmail, setMemberEmail] = useState("");
+  const [memberPassword, setMemberPassword] = useState("");
   const [showMemberPw, setShowMemberPw] = useState(false);
+  const [memberError, setMemberError] = useState("");
+  const [memberLoading, setMemberLoading] = useState(false);
 
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
   const [showAdminPw, setShowAdminPw] = useState(false);
   const [adminError, setAdminError] = useState("");
   const [adminLoading, setAdminLoading] = useState(false);
-
-  const activeRoster = mounted && storeMembers.length ? storeMembers : TEAM_MEMBERS;
-  const regularMembers = activeRoster.filter((m) => m.role !== "Admin");
-  const memberOptions = regularMembers.length ? regularMembers : REGULAR_MEMBERS;
-  const selectedMember =
-    memberOptions.find((m) => m.name === memberName) ?? memberOptions[0];
 
   useEffect(() => {
     setMounted(true);
@@ -76,10 +70,52 @@ export default function LoginPage() {
     });
   }
 
-  function handleMemberLogin(e: React.FormEvent) {
+  async function handleMemberLogin(e: React.FormEvent) {
     e.preventDefault();
-    loginAs("member", selectedMember, memberEmail.trim() || "member@nuvio.app");
-    router.push("/workspace");
+    const trimmedEmail = memberEmail.trim();
+    if (!trimmedEmail || !memberPassword) {
+      setMemberError("Please enter both email and password.");
+      return;
+    }
+
+    setMemberLoading(true);
+    setMemberError("");
+    try {
+      const res = await fetch("/api/member-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmedEmail, password: memberPassword }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        email?: string;
+        matchHint?: string;
+        profile?: TeamMember;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.profile) {
+        setMemberError(data.error || "Invalid member email or password.");
+        return;
+      }
+
+      const hint = (data.matchHint || "").toLowerCase();
+      const matchedRosterMember = hint
+        ? storeMembers.find(
+            (m) => m.role !== "Admin" && m.name.toLowerCase().includes(hint)
+          )
+        : undefined;
+
+      loginAs(
+        "member",
+        matchedRosterMember ?? data.profile,
+        data.email || trimmedEmail
+      );
+      router.push("/workspace");
+    } catch {
+      setMemberError("Could not verify credentials. Please try again.");
+    } finally {
+      setMemberLoading(false);
+    }
   }
 
   async function handleAdminLogin(e: React.FormEvent) {
@@ -280,39 +316,15 @@ export default function LoginPage() {
                 <div className="space-y-3">
                   <div>
                     <label className="mb-1 block text-[11.5px] font-medium">
-                      Select team member
-                    </label>
-                    <select
-                      value={memberName}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setMemberName(val);
-                        setMemberEmail(`${val.split(" ")[0].toLowerCase()}@nuvio.app`);
-                      }}
-                      className={cn(
-                        "h-10 w-full rounded-lg border px-3 text-[13px] outline-none",
-                        isDark
-                          ? "border-white/10 bg-[#191919] text-[#EBEBEB]"
-                          : "border-[#E6E6E4] bg-[#FBFBFA] text-[#111111]"
-                      )}
-                    >
-                      {memberOptions.map((m) => (
-                        <option key={m.name} value={m.name}>
-                          {m.name} — {m.role}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[11.5px] font-medium">
-                      Work email
+                      Member email
                     </label>
                     <div className="relative">
                       <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E6E6E]" />
                       <input
                         type="email"
                         required
+                        autoComplete="username"
+                        placeholder="Enter member email"
                         value={memberEmail}
                         onChange={(e) => setMemberEmail(e.target.value)}
                         className={inputClass}
@@ -329,6 +341,8 @@ export default function LoginPage() {
                       <input
                         type={showMemberPw ? "text" : "password"}
                         required
+                        autoComplete="current-password"
+                        placeholder="Enter password"
                         value={memberPassword}
                         onChange={(e) => setMemberPassword(e.target.value)}
                         className={cn(inputClass, "pr-10")}
@@ -343,18 +357,23 @@ export default function LoginPage() {
                       </button>
                     </div>
                   </div>
+
+                  {memberError && (
+                    <p className="text-[11.5px] text-[#E06C65]">{memberError}</p>
+                  )}
                 </div>
 
                 <button
                   type="submit"
+                  disabled={memberLoading}
                   className={cn(
-                    "flex h-10 w-full items-center justify-center gap-2 rounded-lg text-[13px] font-semibold transition-colors",
+                    "flex h-10 w-full items-center justify-center gap-2 rounded-lg text-[13px] font-semibold disabled:opacity-60 transition-colors",
                     isDark
                       ? "bg-[#EBEBEB] text-[#111111] hover:bg-white"
                       : "bg-[#111111] text-white hover:bg-[#262626]"
                   )}
                 >
-                  Sign in as {selectedMember.name.split(" ")[0]}
+                  {memberLoading ? "Verifying..." : "Sign in as Member"}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
@@ -482,57 +501,21 @@ export default function LoginPage() {
                   Access assigned tasks, shared group chats, docs, habits, and focus timer.
                 </p>
 
-                {/* Quick Member Avatar Chips */}
-                <div className="mt-5">
-                  <label className="mb-2 block text-[11.5px] font-medium text-[#6B6B6B]">
-                    Choose account
-                  </label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {memberOptions.map((m) => {
-                      const active = m.name === selectedMember.name;
-                      return (
-                        <button
-                          key={m.name}
-                          type="button"
-                          onClick={() => {
-                            setMemberName(m.name);
-                            setMemberEmail(
-                              `${m.name.split(" ")[0].toLowerCase()}@nuvio.app`
-                            );
-                          }}
-                          className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-colors",
-                            active
-                              ? isDark
-                                ? "border-[#EBEBEB] bg-[#2F2F2F] text-[#EBEBEB]"
-                                : "border-[#111111] bg-[#111111] text-white"
-                              : isDark
-                              ? "border-white/10 bg-[#191919] text-[#9B9A97] hover:text-[#EBEBEB]"
-                              : "border-[#E6E6E4] bg-[#F7F7F5] text-[#5F5E5B] hover:border-[#C7C7C2]"
-                          )}
-                        >
-                          <Avatar initials={m.initials} color={m.color} size="xs" />
-                          {m.name.split(" ")[0]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="mt-4 space-y-3.5">
+                <div className="mt-6 space-y-3.5">
                   <div>
                     <label className="mb-1.5 block text-[12px] font-medium">
-                      Work email
+                      Member email
                     </label>
                     <div className="relative">
                       <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E6E6E]" />
                       <input
                         type="email"
                         required
+                        autoComplete="username"
                         tabIndex={isAdminMode ? -1 : 0}
                         value={memberEmail}
                         onChange={(e) => setMemberEmail(e.target.value)}
-                        placeholder="you@nuvio.app"
+                        placeholder="Enter member email"
                         className={inputClass}
                       />
                     </div>
@@ -547,9 +530,11 @@ export default function LoginPage() {
                       <input
                         type={showMemberPw ? "text" : "password"}
                         required
+                        autoComplete="current-password"
                         tabIndex={isAdminMode ? -1 : 0}
                         value={memberPassword}
                         onChange={(e) => setMemberPassword(e.target.value)}
+                        placeholder="Enter password"
                         className={cn(inputClass, "pr-10")}
                       />
                       <button
@@ -567,21 +552,37 @@ export default function LoginPage() {
                       </button>
                     </div>
                   </div>
+
+                  <p
+                    className={cn(
+                      "rounded-lg border px-3.5 py-2.5 text-[11.5px]",
+                      isDark
+                        ? "border-white/10 bg-[#191919] text-[#9B9A97]"
+                        : "border-[#E6E6E4] bg-[#F7F7F5] text-[#6B6B6B]"
+                    )}
+                  >
+                    Restricted to invited team members. Sign in with your registered email and password.
+                  </p>
+
+                  {memberError && (
+                    <p className="text-[12px] text-[#E06C65]">{memberError}</p>
+                  )}
                 </div>
               </div>
 
               <div className="mt-6 space-y-3">
                 <button
                   type="submit"
+                  disabled={memberLoading}
                   tabIndex={isAdminMode ? -1 : 0}
                   className={cn(
-                    "flex h-10 w-full items-center justify-center gap-2 rounded-lg text-[13px] font-semibold transition-colors",
+                    "flex h-10 w-full items-center justify-center gap-2 rounded-lg text-[13px] font-semibold disabled:opacity-60 transition-colors",
                     isDark
                       ? "bg-[#EBEBEB] text-[#111111] hover:bg-white"
                       : "bg-[#111111] text-white hover:bg-[#262626]"
                   )}
                 >
-                  Sign in as {selectedMember.name}
+                  {memberLoading ? "Verifying..." : "Sign in as Member"}
                   <ArrowRight className="h-4 w-4" />
                 </button>
                 <p
@@ -830,7 +831,7 @@ export default function LoginPage() {
             isDark ? "text-[#6E6E6E]" : "text-[#8A8A86]"
           )}
         >
-          Synced with Supabase Postgres (`ap-south-1`). Demo role switcher ready for instant testing.
+          Authorized workspace accounts only. Synced with Supabase Postgres (ap-south-1).
         </p>
       </section>
     </main>

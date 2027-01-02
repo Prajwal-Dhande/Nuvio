@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 
 // Override via server-side environment variables in Vercel/production:
 // ADMIN_EMAIL and ADMIN_PASSWORD (never prefix with NEXT_PUBLIC_).
-const DEFAULT_ADMIN_EMAIL = "admin@nuvio.app";
-const DEFAULT_ADMIN_PASSWORD = "Nuvio@Admin2027";
+const DEFAULT_ADMIN_EMAIL = "prajwaldhande99@gmail.com";
+const DEFAULT_ADMIN_PASSWORD = "admin@123";
 
 function safeEqual(a: string, b: string): boolean {
   const hashA = crypto.createHash("sha256").update(a).digest();
