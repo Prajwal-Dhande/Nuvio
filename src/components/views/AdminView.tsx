@@ -39,6 +39,7 @@ const TRACK_BADGE: Record<TaskStatus, string> = {
 };
 import { Avatar, AvatarGroup } from "@/components/ui/Avatar";
 import { cn, formatShortDate } from "@/lib/utils";
+import { MemberScorecard } from "./admin/MemberScorecard";
 
 export function AdminView() {
   const teamMembers = useWorkspaceStore((s) => s.teamMembers);
@@ -86,6 +87,16 @@ export function AdminView() {
   const [wfAction, setWfAction] = useState("Notify Admin + Send WhatsApp");
   const [addingWf, setAddingWf] = useState(false);
   const [trackFilter, setTrackFilter] = useState<"all" | TaskStatus>("all");
+  const [selectedMemberFilter, setSelectedMemberFilter] = useState<string | null>(null);
+
+  const memberScopedTasks = useMemo(() => {
+    if (!selectedMemberFilter) return platformTasks;
+    return platformTasks.filter((t) =>
+      (t.assignees?.length ? t.assignees : [t.assignee]).some(
+        (a) => a.name.trim().toLowerCase() === selectedMemberFilter.toLowerCase()
+      )
+    );
+  }, [platformTasks, selectedMemberFilter]);
 
   const statusCounts = useMemo(() => {
     const map: Record<TaskStatus, number> = {
@@ -96,14 +107,14 @@ export function AdminView() {
       "In Review": 0,
       Done: 0,
     };
-    for (const t of platformTasks) map[t.status] = (map[t.status] ?? 0) + 1;
+    for (const t of memberScopedTasks) map[t.status] = (map[t.status] ?? 0) + 1;
     return map;
-  }, [platformTasks]);
+  }, [memberScopedTasks]);
 
   const trackedTasks = useMemo(() => {
-    if (trackFilter === "all") return platformTasks;
-    return platformTasks.filter((t) => t.status === trackFilter);
-  }, [platformTasks, trackFilter]);
+    if (trackFilter === "all") return memberScopedTasks;
+    return memberScopedTasks.filter((t) => t.status === trackFilter);
+  }, [memberScopedTasks, trackFilter]);
 
   const isPrem = userPlan === "premium";
 
@@ -468,6 +479,14 @@ export function AdminView() {
           </section>
         </div>
 
+        {/* Feature 1: Member Performance Scorecard */}
+        <MemberScorecard
+          members={assignableMembers}
+          tasks={platformTasks}
+          selectedMember={selectedMemberFilter}
+          onSelectMember={setSelectedMemberFilter}
+        />
+
         {/* Row 0.25: Admin Task Status Tracker (Track In Progress, Doubt, Stuck, Done) */}
         <section className="rounded-xl border border-white/[0.08] bg-[#202020] p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -475,6 +494,11 @@ export function AdminView() {
               <h2 className="flex items-center gap-2 text-[14px] font-semibold text-[#EBEBEB]">
                 <AlertTriangle className="h-4 w-4 text-[#D99B43]" />
                 Task Status Tracker
+                {selectedMemberFilter && (
+                  <span className="rounded-full bg-[#1D2D3E] px-2 py-0.5 text-[10.5px] font-medium text-[#529CCA]">
+                    {selectedMemberFilter}
+                  </span>
+                )}
               </h2>
               <p className="text-[11.5px] text-[#9B9A97]">
                 Track progress across every member task — spot Doubt &amp; Stuck items immediately.
@@ -501,7 +525,7 @@ export function AdminView() {
             >
               <p className="text-[10.5px] font-medium text-[#9B9A97]">Total</p>
               <p className="mt-0.5 text-[18px] font-bold text-[#EBEBEB]">
-                {platformTasks.length}
+                {memberScopedTasks.length}
               </p>
             </button>
             {TRACK_STATUSES.map((st) => (
