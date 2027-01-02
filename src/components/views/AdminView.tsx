@@ -9,6 +9,7 @@ import {
   MessageCircle,
   MessageSquare,
   Plus,
+  Search,
   Shield,
   Sparkles,
   UserMinus,
@@ -88,6 +89,19 @@ export function AdminView() {
   const [addingWf, setAddingWf] = useState(false);
   const [trackFilter, setTrackFilter] = useState<"all" | TaskStatus>("all");
   const [selectedMemberFilter, setSelectedMemberFilter] = useState<string | null>(null);
+  const [trackSearch, setTrackSearch] = useState("");
+  const [trackProject, setTrackProject] = useState<string>("all");
+  const [trackPriority, setTrackPriority] = useState<"all" | PriorityLevel>("all");
+  const [trackOverdueOnly, setTrackOverdueOnly] = useState(false);
+  const [trackSort, setTrackSort] = useState<"newest" | "due" | "attention" | "priority">("newest");
+
+  function isTaskOverdue(dueDate: string, status: TaskStatus): boolean {
+    if (status === "Done") return false;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dueDate.trim());
+    if (!match) return false;
+    const due = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 23, 59, 59);
+    return due.getTime() < Date.now();
+  }
 
   const memberScopedTasks = useMemo(() => {
     if (!selectedMemberFilter) return platformTasks;
@@ -111,10 +125,74 @@ export function AdminView() {
     return map;
   }, [memberScopedTasks]);
 
+  const overdueCount = useMemo(
+    () => memberScopedTasks.filter((t) => isTaskOverdue(t.dueDate, t.status)).length,
+    [memberScopedTasks]
+  );
+
   const trackedTasks = useMemo(() => {
-    if (trackFilter === "all") return memberScopedTasks;
-    return memberScopedTasks.filter((t) => t.status === trackFilter);
-  }, [memberScopedTasks, trackFilter]);
+    const q = trackSearch.trim().toLowerCase();
+    const list = memberScopedTasks.filter((t) => {
+      if (trackFilter !== "all" && t.status !== trackFilter) return false;
+      if (trackProject !== "all" && t.projectId !== trackProject) return false;
+      if (trackPriority !== "all" && t.priority !== trackPriority) return false;
+      if (trackOverdueOnly && !isTaskOverdue(t.dueDate, t.status)) return false;
+      if (q) {
+        const membersStr = (t.assignees?.length ? t.assignees : [t.assignee])
+          .map((m) => m.name.toLowerCase())
+          .join(" ");
+        const projName = (
+          projects.find((p) => p.id === t.projectId)?.name ?? ""
+        ).toLowerCase();
+        if (
+          !t.title.toLowerCase().includes(q) &&
+          !membersStr.includes(q) &&
+          !projName.includes(q)
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const priorityRank: Record<PriorityLevel, number> = { High: 0, Medium: 1, Low: 2 };
+    const statusRank: Record<TaskStatus, number> = {
+      Stuck: 0,
+      Doubt: 1,
+      "In Progress": 2,
+      "In Review": 3,
+      "To Do": 4,
+      Done: 5,
+    };
+
+    const sorted = [...list];
+    if (trackSort === "due") {
+      sorted.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    } else if (trackSort === "attention") {
+      sorted.sort((a, b) => statusRank[a.status] - statusRank[b.status]);
+    } else if (trackSort === "priority") {
+      sorted.sort((a, b) => priorityRank[a.priority] - priorityRank[b.priority]);
+    }
+    return sorted;
+  }, [
+    memberScopedTasks,
+    trackFilter,
+    trackProject,
+    trackPriority,
+    trackOverdueOnly,
+    trackSearch,
+    trackSort,
+    projects,
+  ]);
+
+  const hasActiveTrackerFilters =
+    trackFilter !== "all" ||
+    selectedMemberFilter !== null ||
+    trackSearch.trim() !== "" ||
+    trackProject !== "all" ||
+    trackPriority !== "all" ||
+    trackOverdueOnly ||
+    trackSort !== "newest";
 
   const isPrem = userPlan === "premium";
 
@@ -547,12 +625,109 @@ export function AdminView() {
             ))}
           </div>
 
+          {/* Search, Filter & Sort Toolbar */}
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6E6E]" />
+              <input
+                type="text"
+                value={trackSearch}
+                onChange={(e) => setTrackSearch(e.target.value)}
+                placeholder="Search tasks, members, or projects..."
+                className="h-8 w-full rounded-md border border-white/10 bg-[#191919] pl-8 pr-7 text-[12px] text-[#EBEBEB] placeholder:text-[#6E6E6E] outline-none focus:border-[#2383E2]"
+              />
+              {trackSearch && (
+                <button
+                  type="button"
+                  aria-label="Clear task search"
+                  onClick={() => setTrackSearch("")}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#6E6E6E] hover:text-[#EBEBEB]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
+              <select
+                aria-label="Filter by project"
+                value={trackProject}
+                onChange={(e) => setTrackProject(e.target.value)}
+                className="h-8 rounded-md border border-white/10 bg-[#191919] px-2 text-[#EBEBEB] outline-none"
+              >
+                <option value="all">All projects</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by priority"
+                value={trackPriority}
+                onChange={(e) => setTrackPriority(e.target.value as "all" | PriorityLevel)}
+                className="h-8 rounded-md border border-white/10 bg-[#191919] px-2 text-[#EBEBEB] outline-none"
+              >
+                <option value="all">All priorities</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+
+              <select
+                aria-label="Sort tracked tasks"
+                value={trackSort}
+                onChange={(e) =>
+                  setTrackSort(e.target.value as "newest" | "due" | "attention" | "priority")
+                }
+                className="h-8 rounded-md border border-white/10 bg-[#191919] px-2 text-[#EBEBEB] outline-none"
+              >
+                <option value="newest">Sort: Newest</option>
+                <option value="due">Sort: Due Date</option>
+                <option value="attention">Sort: Stuck &amp; Doubt first</option>
+                <option value="priority">Sort: Priority</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setTrackOverdueOnly((v) => !v)}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1 rounded-md border px-2.5 font-medium transition-colors whitespace-nowrap",
+                  trackOverdueOnly
+                    ? "border-[#D99B43]/60 bg-[#3B2E1E] text-[#D99B43]"
+                    : "border-white/10 bg-[#191919] text-[#9B9A97] hover:text-[#EBEBEB]"
+                )}
+              >
+                Overdue ({overdueCount})
+              </button>
+
+              {hasActiveTrackerFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTrackFilter("all");
+                    setSelectedMemberFilter(null);
+                    setTrackSearch("");
+                    setTrackProject("all");
+                    setTrackPriority("all");
+                    setTrackOverdueOnly(false);
+                    setTrackSort("newest");
+                  }}
+                  className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-[#529CCA] hover:bg-[#1D2D3E]"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          </div>
+
           {/* Live tracking table */}
           {trackedTasks.length === 0 ? (
             <p className="rounded-lg border border-dashed border-white/[0.08] py-6 text-center text-[12px] text-[#6E6E6E]">
               {platformTasks.length === 0
                 ? "No tasks assigned yet."
-                : `No tasks currently marked "${trackFilter}".`}
+                : "No tasks match your current filters."}
             </p>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-white/[0.06]">
@@ -574,6 +749,11 @@ export function AdminView() {
                       (m) => m.role !== "Admin"
                     );
                     const doneSubs = t.subtasks.filter((s) => s.completed).length;
+                    const subPct =
+                      t.subtasks.length > 0
+                        ? Math.round((doneSubs / t.subtasks.length) * 100)
+                        : 0;
+                    const overdue = isTaskOverdue(t.dueDate, t.status);
                     const proj = projects.find((p) => p.id === t.projectId);
                     return (
                       <tr
@@ -634,11 +814,41 @@ export function AdminView() {
                         <td className="py-2.5 px-3 text-[11px] text-[#9B9A97]">
                           {t.priority}
                         </td>
-                        <td className="py-2.5 px-3 text-[11px] text-[#9B9A97] whitespace-nowrap">
-                          {formatShortDate(t.dueDate)}
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <span
+                            className={cn(
+                              "text-[11px] tabular-nums",
+                              overdue ? "font-semibold text-[#E06C65]" : "text-[#9B9A97]"
+                            )}
+                          >
+                            {formatShortDate(t.dueDate)}
+                          </span>
+                          {overdue && (
+                            <span className="ml-1.5 rounded bg-[#3D2222] px-1.5 py-0.5 text-[9.5px] font-semibold text-[#E06C65]">
+                              Overdue
+                            </span>
+                          )}
                         </td>
-                        <td className="py-2.5 px-3 text-[11px] text-[#9B9A97]">
-                          {doneSubs}/{t.subtasks.length}
+                        <td className="py-2.5 px-3">
+                          <div className="w-[100px] space-y-1">
+                            <div className="flex items-center justify-between text-[10.5px] tabular-nums text-[#9B9A97]">
+                              <span>
+                                {doneSubs}/{t.subtasks.length}
+                              </span>
+                              <span>{subPct}%</span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#2F2F2F]">
+                              <div
+                                className={cn(
+                                  "h-full rounded-full transition-all",
+                                  subPct === 100 && t.subtasks.length > 0
+                                    ? "bg-[#4DAB78]"
+                                    : "bg-[#2383E2]"
+                                )}
+                                style={{ width: `${subPct}%` }}
+                              />
+                            </div>
+                          </div>
                         </td>
                         <td className="py-2.5 px-3 text-right">
                           <div className="inline-flex items-center gap-1.5">
