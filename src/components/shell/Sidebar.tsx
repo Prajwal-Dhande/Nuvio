@@ -189,20 +189,6 @@ export function Sidebar() {
 
           <button
             type="button"
-            onClick={() => setView("editor", "page-roadmap")}
-            className={cn(
-              "flex h-8 w-full items-center gap-2 rounded-md px-2 text-[13px] transition-colors",
-              activeView === "editor" && !["page-welcome", "page-todo"].includes(activePageId)
-                ? "text-[#EBEBEB] hover:bg-[#2A2A2A]"
-                : "hover:bg-[#2A2A2A] hover:text-[#EBEBEB]"
-            )}
-          >
-            <SquarePen className="h-4 w-4" />
-            New page
-          </button>
-
-          <button
-            type="button"
             onClick={() => setView("chat")}
             className={cn(
               "flex h-8 w-full items-center gap-2 rounded-md px-2 text-[13px] transition-colors",

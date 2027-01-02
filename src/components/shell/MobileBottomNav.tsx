@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  FileText,
+  CheckSquare,
   Home,
   Library,
   Menu,
@@ -24,11 +24,11 @@ export function MobileBottomNav() {
       onClick: () => setView("home"),
     },
     {
-      id: "editor",
-      label: "Docs",
-      icon: FileText,
-      active: activeView === "editor" || activeView === "shared",
-      onClick: () => setView("editor", "page-roadmap"),
+      id: "tasks",
+      label: "Tasks",
+      icon: CheckSquare,
+      active: activeView === "tasks",
+      onClick: () => setView("tasks"),
     },
     {
       id: "chat",
@@ -55,7 +55,8 @@ export function MobileBottomNav() {
         activeView === "analytics" ||
         activeView === "goals" ||
         activeView === "timer" ||
-        activeView === "tasks" ||
+        activeView === "editor" ||
+        activeView === "shared" ||
         activeView === "group-chats" ||
         activeView === "admin",
       onClick: () => setSidebarOpen(true),
