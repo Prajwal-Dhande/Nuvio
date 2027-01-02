@@ -69,6 +69,22 @@ export function GroupChatsView() {
     visibleTasks.find((t) => t.id === activeGroupChatTaskId) ?? visibleTasks[0];
 
   const activeProject = projects.find((p) => p.id === activeTask?.projectId);
+  const adminMember = teamMembers.find((m) => m.role === "Admin");
+
+  function getChatParticipants(task: (typeof visibleTasks)[number]) {
+    const list = [...task.assignees];
+    if (
+      adminMember &&
+      !list.some(
+        (m) => m.name.trim().toLowerCase() === adminMember.name.trim().toLowerCase()
+      )
+    ) {
+      list.push(adminMember);
+    }
+    return list;
+  }
+
+  const activeParticipants = activeTask ? getChatParticipants(activeTask) : [];
 
   function getMemberRole(name: string): string {
     const inTask = activeTask?.assignees?.find(
@@ -158,7 +174,12 @@ export function GroupChatsView() {
           ) : (
             visibleTasks.map((t) => {
               const isSelected = activeTask?.id === t.id;
-              const isAssigned = t.assignees.some((m) => m.name === auth.user.name);
+              const isAssigned = t.assignees.some(
+                (m) =>
+                  m.name.trim().toLowerCase() ===
+                  currentUser.name.trim().toLowerCase()
+              );
+              const participants = getChatParticipants(t);
               const lastMsg = t.messages[t.messages.length - 1];
               const flaggedCount = t.messages.filter((m) => m.flagged).length;
 
@@ -189,15 +210,15 @@ export function GroupChatsView() {
                   <div className="mt-1.5 flex items-center justify-between gap-2">
                     <AvatarGroup
                       size="xs"
-                      members={t.assignees.slice(0, 4).map((m) => ({
+                      members={participants.slice(0, 4).map((m) => ({
                         initials: m.initials,
                         color: m.color,
-                        name: m.name,
+                        name: `${m.name} (${m.role})`,
                       }))}
-                      extraCount={Math.max(0, t.assignees.length - 4)}
+                      extraCount={Math.max(0, participants.length - 4)}
                     />
                     <span className="text-[10.5px] text-[#6E6E6E]">
-                      {t.assignees.length} members
+                      {participants.length} in chat
                     </span>
                   </div>
 
@@ -261,7 +282,7 @@ export function GroupChatsView() {
                 <div className="mt-1 flex items-center gap-2 text-[11px] text-[#9B9A97]">
                   <Users className="h-3 w-3 shrink-0" />
                   <span className="truncate">
-                    {activeTask.assignees
+                    {activeParticipants
                       .map((m) => `${m.name} (${m.role})`)
                       .join(", ")}
                   </span>
@@ -275,7 +296,7 @@ export function GroupChatsView() {
                   className="inline-flex h-7 items-center gap-1 rounded-md border border-white/10 bg-[#242424] px-2.5 text-[11.5px] font-medium text-[#EBEBEB] hover:bg-[#2F2F2F]"
                 >
                   <UserPlus className="h-3 w-3" />
-                  <span className="hidden sm:inline">Members</span> ({activeTask.assignees.length})
+                  <span className="hidden sm:inline">Members</span> ({activeParticipants.length})
                 </button>
                 <button
                   type="button"
@@ -310,9 +331,22 @@ export function GroupChatsView() {
             {showMembers && (
               <div className="border-b border-white/[0.08] bg-[#202020] px-4 py-3">
                 <p className="mb-2 text-[11px] font-medium text-[#9B9A97]">
-                  Assigned team members (Admin has oversight access without being assigned):
+                  Group chat participants (Admin is always in the chat, not assigned to the task):
                 </p>
                 <div className="flex flex-wrap gap-2">
+                  {adminMember && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2383E2]/60 bg-[#1D2D3E] px-2.5 py-1 text-[11.5px] font-medium text-[#EBEBEB]">
+                      <Avatar
+                        initials={adminMember.initials}
+                        color={adminMember.color}
+                        size="xs"
+                      />
+                      <span>{adminMember.name}</span>
+                      <span className="rounded bg-[#2383E2] px-1.5 py-0.5 text-[9.5px] font-semibold text-white">
+                        ADMIN
+                      </span>
+                    </span>
+                  )}
                   {teamMembers
                     .filter((m) => m.role !== "Admin")
                     .map((m) => {
@@ -515,7 +549,7 @@ export function GroupChatsView() {
                   type="text"
                   value={chatText}
                   onChange={(e) => setChatText(e.target.value)}
-                  placeholder={`Message ${activeTask.assignees.length} assigned member(s)...`}
+                  placeholder={`Message ${activeParticipants.length} participant(s)...`}
                   className="h-9 flex-1 rounded-md border border-white/10 bg-[#191919] px-3 text-[12.5px] text-[#EBEBEB] placeholder:text-[#6E6E6E] outline-none focus:border-[#2383E2]"
                 />
                 <button
