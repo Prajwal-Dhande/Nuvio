@@ -32,7 +32,13 @@ export function AskAIPill() {
   return (
     <>
       {aiDrawerOpen && (
-        <div className="fixed bottom-[114px] right-3 z-50 w-[350px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-white/10 bg-[#242424] shadow-2xl md:bottom-16 md:right-5">
+        <div
+          className={`fixed right-3 z-50 w-[350px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-white/10 bg-[#242424] shadow-2xl md:right-5 ${
+            userPlan === "free"
+              ? "bottom-[212px] md:bottom-[138px]"
+              : "bottom-[114px] md:bottom-16"
+          }`}
+        >
           <div className="flex items-center justify-between border-b border-white/[0.08] px-3.5 py-2.5">
             <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#EBEBEB]">
               <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" />
@@ -101,7 +107,7 @@ export function AskAIPill() {
           onClick={() => setAIDrawerOpen(!aiDrawerOpen)}
           className={`fixed right-3 z-40 flex h-9 items-center gap-2 rounded-full border border-white/10 bg-[#242424] pl-1.5 pr-3 text-[12px] font-medium text-[#EBEBEB] shadow-lg transition-colors hover:bg-[#2F2F2F] sm:gap-2.5 sm:pr-3.5 sm:text-[12.5px] md:right-5 ${
             userPlan === "free"
-              ? "bottom-[106px] md:bottom-12"
+              ? "bottom-[168px] md:bottom-[92px]"
               : "bottom-[66px] md:bottom-4"
           }`}
         >
